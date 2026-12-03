@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mulon · sites em três dimensões</title>
+<meta name="description" content="Mulon faz sites em três dimensões: produtos que giram, pratos que dão vontade de pegar, objetos que se montam na rolagem.">
+<meta name="theme-color" content="#0b0b09">
+<link rel="preload" href="assets/fontes/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<link rel="preload" href="assets/img/abertura-capa.jpg" as="image" media="(min-aspect-ratio: 1/1)">
+<link rel="preload" href="assets/img/abertura-capa-pe.jpg" as="image" media="(max-aspect-ratio: 1/1)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233a1a08'/%3E%3Cpath d='M7 24V8h4.6L16 17l4.400-9H25v16h-3.600V14.500L17.300 23h-2.600l-4.100-8.500V24z' fill='%23dcdbcf'/%3E%3C/svg%3E">
+<meta property="og:title" content="Mulon: sites em três dimensões">
+<meta property="og:description" content="Produtos que giram, pratos que dão vontade de pegar, objetos que se montam na rolagem.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://xorume22.github.io/mulon/">
+<meta property="og:image" content="https://xorume22.github.io/mulon/assets/img/previa.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MULON escrito em café escorrendo">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://xorume22.github.io/mulon/">
+<script>document.documentElement.classList.add("js");</script>
+<script type="importmap">{ "imports": { "three": "./js/vendor/three/three.module.min.js", "three/addons/": "./js/vendor/three/addons/" } }</script>
+<script src="js/vendor/anim/gsap.min.js" defer></script>
+<script src="js/vendor/anim/ScrollTrigger.min.js" defer></script>
+<script src="js/vendor/anim/lenis.min.js" defer></script>
+</head>
+<body>
+<!-- a camada 3D unica: fica atras do texto e so aparece nos atos que tem objeto -->
+<canvas id="cena3d" aria-hidden="true"></canvas>
+
+<div class="cortina" id="cortina" aria-hidden="true"></div>
+<noscript><style>.reserva { display: block; } .pular { display: none; }</style></noscript>
+
+<header class="barra" id="barra">
+  <a class="marca" href="#topo" aria-label="Mulon, voltar ao início">Mulon</a>
+  <a class="botao" href="#orcamento">Pedir orçamento</a>
+</header>
+
+<nav class="indice" id="indice" aria-label="Atos">
+  <a href="#ato1" data-ato="ato1"><span>I</span>Girar</a>
+  <a href="#ato2" data-ato="ato2"><span>II</span>Provar</a>
+  <a href="#ato3" data-ato="ato3"><span>III</span>Restaurar</a>
+  <a href="#ato4" data-ato="ato4"><span>IV</span>Montar</a>
+  <a href="#ato5" data-ato="ato5"><span>V</span>Servir</a>
+</nav>
+
+<main id="topo">
+  <!-- 0 · abertura: o cafe -->
+  <section class="abertura" id="abertura" aria-labelledby="titulo">
+    <div class="palco" id="palco">
+      <div class="fundo" aria-hidden="true"></div>
+      <canvas id="cafe" aria-hidden="true"></canvas>
+      <!-- o endereco do video (deitado ou em pe) e posto pelo js/abertura.js -->
+      <video id="video" muted playsinline preload="auto" role="img"
+             aria-label="Animação: alguém lê o jornal no escritório, esbarra na caneca e o café voa na direção da tela"></video>
+      <h1 id="titulo" class="so-leitor">Mulon: sites em três dimensões</h1>
+      <div class="legenda"><p>Sites em três dimensões.</p><span>Role a página</span></div>
+      <button class="pular" id="pular" type="button">Pular abertura</button>
+      <div class="virada" id="virada" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section class="manifesto" aria-labelledby="manifesto-t">
+    <h2 id="manifesto-t">Plano é passado.</h2>
+    <p>O mundo tem profundidade. Seu site também deveria.</p>
+  </section>
+
+  <!-- I · Girar: a Velura da volta inteira com a rolagem -->
+  <section class="ato" id="ato1" data-objeto="velura" aria-labelledby="ato1-t">
+    <div class="ato-fundo"><h2 id="ato1-t" class="palavra">Girar</h2></div>
+    <div class="ato-tela">
+      <img class="reserva" src="assets/img/velura-parada.webp" alt="Velura, aparelho rosé de duas cabeças, sobre fundo escuro" loading="lazy">
+      <p class="ato-num" aria-hidden="true">I</p>
+      <p class="frase">Seu produto, de todos os ângulos.</p>
+      <p class="graus" aria-hidden="true"><span id="graus">0</span>°</p>
+      <p class="credito">Velura, marca própria da Mulon</p>
+    </div>
+  </section>
+
+  <!-- II · Provar: a camera desce de cima do prato ate a altura da mesa -->
+  <section class="ato ato-quente" id="ato2" data-objeto="prato" aria-labelledby="ato2-t">
+    <div class="ato-fundo"><h2 id="ato2-t" class="palavra">Provar</h2></div>
+    <div class="ato-tela">
+      <img class="reserva" src="assets/img/prato-parada.webp" alt="Camarões empanados numa panela de cobre" loading="lazy">
+      <p class="ato-num" aria-hidden="true">II</p>
+      <p class="frase">Dá vontade de pegar com a mão.</p>
+      <p class="credito">Casa Cobre, restaurante fictício criado pela Mulon</p>
+    </div>
+  </section>
+
+  <!-- III · Restaurar: a bolsa gasta fica nova da esquerda para a direita (conceito, sem marca de ninguem) -->
+  <section class="ato" id="ato3" data-objeto="bolsa" aria-labelledby="ato3-t">
+    <div class="ato-fundo"><h2 id="ato3-t" class="palavra" data-texto="Restaurar">Restaurar</h2></div>
+    <div class="ato-tela">
+      <img class="reserva" src="assets/img/bolsa-parada.webp" alt="Bolsa de couro caramelo com vivo branco e ferragens douradas" loading="lazy">
+      <p class="ato-num" aria-hidden="true">III</p>
+      <p class="frase">Do gasto ao novo, no rolar da página.</p>
+      <p class="credito">Conceito: projeto demonstrativo para um ateliê de bolsas</p>
+    </div>
+  </section>
+
+  <!-- IV · Montar: as 44 pecas do banco se encaixam com a rolagem (conceito, sem marca de ninguem) -->
+  <section class="ato" id="ato4" data-objeto="banco" aria-labelledby="ato4-t">
+    <div class="ato-fundo"><h2 id="ato4-t" class="palavra"><span class="so-leitor">Montar</span><span aria-hidden="true"><span class="letra">M</span><span class="letra">o</span><span class="letra">n</span><span class="letra">t</span><span class="letra">a</span><span class="letra">r</span></span></h2></div>
+    <div class="ato-tela">
+      <img class="reserva" src="assets/img/banco-parada.webp" alt="Banco de academia montado, com rolos de apoio para as pernas" loading="lazy">
+      <p class="ato-num" aria-hidden="true">IV</p>
+      <p class="frase">Cada peça<br>no seu lugar.</p>
+      <p class="graus" aria-hidden="true"><span id="pecas">44</span> de 44 peças</p>
+      <p class="credito">Conceito: projeto demonstrativo para uma academia</p>
+    </div>
+  </section>
+
+  <!-- V · Servir: a rolagem serve quatro bebidas na mesma xicara (conceito, desenho proprio) -->
+  <section class="ato ato-pedra" id="ato5" data-objeto="xicara" aria-labelledby="ato5-t">
+    <div class="ato-fundo"><h2 id="ato5-t" class="palavra" data-texto="Servir">Servir</h2></div>
+    <div class="ato-tela">
+      <img class="reserva" src="assets/img/xicara-parada.webp" alt="Xícara preta com borda de cobre, cheia de café, num pires" loading="lazy">
+      <p class="ato-num" aria-hidden="true">V</p>
+      <p class="frase">A bebida muda.<br>A xícara fica.</p>
+      <p class="graus" aria-hidden="true"><span id="bebida">Café</span></p>
+      <p class="credito">Conceito: projeto demonstrativo para um café</p>
+    </div>
+  </section>
+
+  <!-- fecho -->
+  <section class="fecho" id="orcamento" aria-labelledby="fecho-t">
+    <h2 id="fecho-t">Vamos tirar o seu site do plano?</h2>
+    <a class="botao grande" href="mailto:kalebelopi@gmail.com?subject=Or%C3%A7amento%20Mulon">Pedir orçamento</a>
+  </section>
+</main>
+
+<script type="module" src="js/site.js"></script>
+</body>
+</html>
