@@ -1,0 +1,137 @@
+/* Mulon - site. Tokens do documento de direcao: noite, pedra, tinta, cobre, cafe, papel-jornal. */
+/* fontes no proprio site (Google Fonts, licenca OFL, so o alfabeto latino). Hanken e variavel: um arquivo serve 400, 500 e 700 */
+@font-face { font-family: "Hanken Grotesk"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("../assets/fontes/hanken-grotesk.woff2") format("woff2"); }
+@font-face { font-family: "Bodoni Moda"; font-style: italic; font-weight: 400; font-display: swap; src: url("../assets/fontes/bodoni-moda-italico.woff2") format("woff2"); }
+:root {
+  --noite: #0b0b09; --pedra: #dcdbcf; --tinta: #22221a; --cobre: #c8804f; --clara: #ebeae4; --clara-2: #a8a79c;
+  --cafe: #3a1a08; --papel: #ece8dc;
+  --entra: cubic-bezier(0.05, 0.7, 0.1, 1); --sai: cubic-bezier(0.3, 0, 0.8, 0.15); --ui: cubic-bezier(0.4, 0, 0.6, 1);
+  --m: clamp(16px, 3vw, 40px);
+  --sans: "Hanken Grotesk", system-ui, sans-serif; --serifa: "Bodoni Moda", Georgia, serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+html { background: var(--noite); }
+body { margin: 0; background: var(--noite); color: var(--clara); font: 400 17px/1.55 var(--sans); overflow-x: clip; }
+h1, h2, p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--cobre); outline-offset: 3px; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* camada 3D unica, atras de tudo; so fica visivel nos atos */
+#cena3d { position: fixed; inset: 0 0 auto 0; width: 100%; height: 100vh; height: 100svh; z-index: 1; pointer-events: none; }
+/* camadas: palavra do ato (0) < objeto 3D (1) < textos e secoes cheias (2) */
+.abertura, .manifesto, .fecho { position: relative; z-index: 2; }
+
+/* salto longo entre partes da pagina */
+.cortina { position: fixed; inset: 0; z-index: 15; background: var(--noite); opacity: 0; pointer-events: none; transition: opacity 0.24s var(--ui); }
+.cortina.fecha { opacity: 1; }
+/* objeto ainda baixando (internet lenta): depois de um instante aparece a imagem parada dele */
+.abriu .ato:not(.pronto) .reserva { display: block; animation: espera 0.5s 0.9s var(--entra) both; }
+@keyframes espera { from { opacity: 0; } }
+h1:focus, h2:focus { outline: none; }
+
+/* barra e indice */
+.barra { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; padding: 16px var(--m); transition: color 0.3s var(--ui), opacity 0.5s var(--ui); }
+.js:not(.abriu) .barra { opacity: 0; visibility: hidden; }
+.marca { font-weight: 700; font-size: 20px; letter-spacing: -0.04em; text-decoration: none; }
+.botao { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--clara); color: var(--noite); text-decoration: none; font-size: 14px; font-weight: 500; transition: transform 0.24s var(--ui), background-color 0.24s var(--ui); }
+@media (hover: hover) and (pointer: fine) { .botao:hover { transform: translateY(-2px); } }
+.botao:active { transform: translateY(1px) scale(0.98); }
+.barra.na-pedra { color: var(--tinta); }
+.barra.na-pedra .botao { background: var(--tinta); color: var(--pedra); }
+.indice { position: fixed; left: var(--m); top: 50%; z-index: 20; display: grid; font-size: 14px; opacity: 0; visibility: hidden; transition: opacity 0.4s var(--ui), visibility 0.4s; }
+.indice.visivel { opacity: 1; visibility: visible; }
+.indice a { padding: 3px 0; text-decoration: none; color: var(--clara-2); display: flex; gap: 10px; transition: color 0.2s var(--ui); }
+.indice a span { width: 22px; font: italic 400 14px var(--serifa); }
+.indice a.ativo, .indice a:hover { color: var(--clara); }
+.indice a.ativo span { color: var(--cobre); }
+
+/* 0 · abertura (vinda do prototipo aprovado) */
+.abertura { position: relative; height: 160svh; }
+.palco { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--cafe); }
+.palco > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (max-aspect-ratio: 1/1) { .fundo { background-image: url("../assets/img/abertura-fundo-pe.jpg") !important; } }
+.fundo { background: url("../assets/img/abertura-fundo.jpg") center / cover; }   /* a foto ja vem desfocada: desfoque ao vivo pesa no celular */
+#video { object-fit: cover; transition: opacity 0.25s linear; }
+#cafe { display: block; }
+.legenda { inset: auto 0 clamp(28px, 8svh, 80px) 0; height: auto; text-align: center; padding: 0 var(--m); opacity: 0; transform: translateY(12px);
+           transition: opacity 0.6s var(--entra), transform 0.6s var(--entra); pointer-events: none; }
+.legenda p { font: italic 400 clamp(20px, 2.4vw, 34px)/1.2 var(--serifa); color: #2a1205; text-shadow: 0 0 22px rgba(236, 232, 220, 0.8); }
+.legenda span { display: block; margin-top: 10px; font: 500 14px/1 var(--sans); color: #2a1205; }
+.pronta .legenda { opacity: 1; transform: none; }
+.pular { inset: auto var(--m) var(--m) auto; width: auto; height: auto; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px;
+         background: rgba(11, 11, 9, 0.72); color: var(--clara); font: 500 14px var(--sans); cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .pular:hover { background: var(--noite); } }
+.pronta .pular { display: none; }
+.virada { background: var(--pedra); opacity: 0; pointer-events: none; }
+
+/* manifesto */
+.manifesto { min-height: 100svh; background: var(--pedra); color: var(--tinta); padding: 6svh var(--m) 16svh; }
+.manifesto h2 { font: 700 clamp(56px, 13vw, 220px)/0.86 var(--sans); letter-spacing: -0.05em; }
+.manifesto p { margin-top: 6svh; max-width: 22ch; font: italic 400 clamp(24px, 3vw, 44px)/1.2 var(--serifa); }
+
+/* atos 3D: a secao e alta (a rolagem gira o objeto) e a tela fica presa */
+.ato { position: relative; height: 340svh; display: grid; grid-template: 100% / 100%; }
+.ato-fundo, .ato-tela { grid-area: 1 / 1; align-self: start; min-width: 0; position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.ato-fundo { z-index: 0; display: grid; place-items: center; }
+.ato-tela { z-index: 2; }
+.palavra { font: 700 clamp(120px, 37vw, 900px)/0.8 var(--sans); white-space: nowrap; letter-spacing: -0.055em; color: var(--clara); will-change: transform; }
+.ato-num { display: none; position: absolute; left: var(--m); top: 14svh; font: italic 400 clamp(28px, 3vw, 44px)/1 var(--serifa); color: var(--cobre); }
+.frase { text-wrap: balance; position: absolute; right: var(--m); top: 14svh; max-width: 15ch; text-align: right; font: italic 400 clamp(24px, 3vw, 46px)/1.15 var(--serifa); color: var(--pedra); }
+.graus { position: absolute; right: var(--m); bottom: 10svh; font: 500 clamp(18px, 1.6vw, 24px)/1 var(--sans); color: var(--clara-2); font-variant-numeric: tabular-nums; }
+.credito { position: absolute; right: var(--m); bottom: 5svh; font-size: 13px; color: var(--clara-2); }
+.reserva { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: none; z-index: -1; }
+#ato2 .palavra { font-size: clamp(104px, 29vw, 720px); }
+/* Provar: fundo quente (pintado uma vez, sem mudar a cor da pagina a cada quadro) */
+.ato-quente { background: linear-gradient(var(--noite), #1c0e06 70svh, #1c0e06 calc(100% - 70svh), var(--noite)); }
+/* Servir: sobre a pedra; a palavra enche ate --cheio com a cor da bebida */
+.ato-pedra { background: var(--pedra); }
+.ato-pedra .frase { color: var(--tinta); font-variation-settings: "opsz" 20; }   /* tracos finos mais grossos sobre o fundo claro */
+.ato-pedra .graus, .ato-pedra .credito { color: #55544a; }
+.ato-pedra .ato-num { color: #8f4f22; }
+#ato5 .palavra { position: relative; left: 2vw; font-size: clamp(120px, 32vw, 800px); color: #c3c1b2; }
+#ato5 .palavra::after { content: attr(data-texto) / ""; position: absolute; inset: 0; color: var(--cor, var(--cafe)); clip-path: inset(calc(94% - 88% * var(--cheio, 0)) -20% -30% -20%); }
+.indice.na-pedra a { color: #55544a; }
+.indice.na-pedra a.ativo, .indice.na-pedra a:hover { color: var(--tinta); }
+.indice.na-pedra a.ativo span { color: #8f4f22; }
+/* Montar: cada letra se encaixa junto com as pecas */
+#ato4 .palavra { position: relative; left: 2vw; font-size: clamp(104px, 26.5vw, 700px); }
+.letra { display: inline-block; }
+/* Restaurar: apagada atras, acesa ate --novo (a posicao vem do 3D) */
+#ato3 .palavra { position: relative; font-size: clamp(76px, 19.5vw, 520px); left: 2.2vw; }
+html:not(.sem-3d) #ato3.pronto .palavra { color: #37342c; }
+html:not(.sem-3d) #ato3.pronto .palavra::after { content: attr(data-texto) / ""; position: absolute; inset: 0; color: var(--clara); clip-path: inset(-20% calc(100% - var(--novo, 0px)) -20% -20%); }
+.sem-3d .reserva { display: block; }
+.sem-3d #ato5 .palavra { --cheio: 1; }
+.sem-3d #ato1 .graus, #ato1.sem-3d .graus { display: none; }
+
+/* fecho */
+.fecho { min-height: 100svh; background: var(--pedra); color: var(--tinta); padding: 18svh var(--m) 10svh; display: grid; align-content: center; justify-items: start; gap: 6svh; }
+.fecho h2 { max-width: 14ch; font: 700 clamp(48px, 9vw, 150px)/0.9 var(--sans); letter-spacing: -0.05em; }
+.botao.grande { min-height: 56px; padding: 0 30px; font-size: 17px; background: var(--tinta); color: var(--pedra); }
+
+@media (max-width: 1100px) { .indice { display: none; } }
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .ato { height: 280svh; }
+  .frase { top: 12svh; left: var(--m); right: auto; text-align: left; }
+  .ato-num { display: block; top: 8svh; }
+  .ato-fundo { place-items: start center; padding-top: 25svh; }
+  .credito { top: calc(12svh + 66px); bottom: auto; left: var(--m); right: auto; }
+  .reserva { left: -35%; width: 170%; max-width: none; top: 6svh; }
+  .graus { bottom: 5svh; left: var(--m); right: auto; }
+  .indice { display: none; }
+}
+/* celular deitado */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .frase { top: 74px; font-size: 19px; }
+  .graus { bottom: 34px; font-size: 16px; }
+  .credito { bottom: 12px; }
+  .legenda { bottom: 10px; }
+  .legenda span { margin-top: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ato { height: 130svh; }   /* o objeto fica parado: nao faz sentido rolar tres telas */
+  .legenda, #video, .botao, .cortina { transition: none; }
+}
