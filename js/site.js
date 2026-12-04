@@ -1,20 +1,26 @@
 /* Mulon - o site: abertura, rolagem suave (Lenis no relogio do GSAP), indice dos atos e a camada 3D.
    Os atos ficam na lista ATOS: cada um diz como carregar o objeto e como a camera anda com a rolagem. */
 import { iniciaAbertura } from "./abertura.js";
+import { criaQuadros } from "./quadros.js";
 
 const $ = (s) => document.querySelector(s);
 const html = document.documentElement;
 const reduzido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* no celular os atos sao quadros prontos (js/quadros.js): nem o three.js e baixado. ?quadros=0 ou 1 forca */
+const pede = new URLSearchParams(location.search), captura = pede.has("captura");
+const comQuadros = captura ? false : pede.has("quadros") ? pede.get("quadros") === "1" : matchMedia("(max-width: 760px), (pointer: coarse) and (max-aspect-ratio: 1/1), (pointer: coarse) and (max-height: 600px)").matches;
+const economia = !!(navigator.connection && navigator.connection.saveData);
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 scrollTo(0, 0);
 
 await new Promise((ok) => (window.gsap && window.Lenis ? ok() : addEventListener("load", ok, { once: true })));
 const { gsap, ScrollTrigger } = window;
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });   // a barra do navegador do celular some e volta: nao refazer as contas por isso
 
 /* rolagem suave: Lenis anda no relogio do GSAP e avisa o ScrollTrigger (travada durante a abertura) */
 let lenis = null;
-if (!reduzido) {
+if (!reduzido && !comQuadros) {                        // no celular a rolagem e a do proprio aparelho
   lenis = new window.Lenis({ lerp: 0.085, wheelMultiplier: 0.9 });
   lenis.on("scroll", ScrollTrigger.update);
   gsap.ticker.add((t) => lenis.raf(t * 1000));
@@ -28,6 +34,10 @@ function abriu() {
 let liberou; const podeMontar = new Promise((ok) => (liberou = ok));
 iniciaAbertura({ aoTerminar: () => { abriu(); setTimeout(liberou, 900); }, aoTocar: () => setTimeout(liberou, 900) });
 setTimeout(abriu, 20000);   // ultima garantia: a pagina nunca fica presa
+
+/* o manifesto some antes de chegar no topo, para nao se misturar com a marca e o botao */
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) for (const el of document.querySelectorAll(".manifesto h2, .manifesto p"))
+  gsap.fromTo(el, { opacity: 1 }, { opacity: 0, ease: "none", immediateRender: false, scrollTrigger: { trigger: el, start: "top 170px", end: "top 72px", scrub: true } });
 
 /* abertura -> pedra: o MULON sobe e a tela vira pedra antes do manifesto */
 const cafe = $("#cafe"), virada = $("#virada");
@@ -45,17 +55,18 @@ for (const [sel, ate] of [["#abertura", ".manifesto"], ["#ato5", ".fecho"]]) {
 }
 
 /* a cena 3D e pesada de montar: espera o video estar tocando (ou a abertura acabar) para nao travar o comeco */
-if (!new URLSearchParams(location.search).get("ir") && location.hash.length < 2) await Promise.race([podeMontar, new Promise((ok) => setTimeout(ok, 6000))]);
+if (!comQuadros && !pede.get("ir") && location.hash.length < 2) await Promise.race([podeMontar, new Promise((ok) => setTimeout(ok, 6000))]);
 
 /* ---------- camada 3D ---------- */
 const canvas3d = $("#cena3d");
 let cena = null;
 /* se algum arquivo do 3D nao chegar, o site segue com as imagens paradas */
-const [m3d, mObjetos, mXicara, mPrato] = await Promise.all(["./cena3d.js", "./objetos.js", "./xicara.js", "./prato-extras.js"].map((u) => import(u))).catch((e) => { console.error(e); return [{}, {}, {}, {}]; });
+const [m3d, mObjetos, mXicara, mPrato] = comQuadros ? [{}, {}, {}, {}] : await Promise.all(["./cena3d.js", "./objetos.js", "./xicara.js", "./prato-extras.js"].map((u) => import(u))).catch((e) => { console.error(e); return [{}, {}, {}, {}]; });
 const { nivelDoAparelho, criaCena3d } = m3d;
 const nivel = nivelDoAparelho ? nivelDoAparelho() : 0;
 html.dataset.nivel = nivel;
-if (nivel === 0) html.classList.add("sem-3d");
+if (comQuadros) html.classList.add("com-quadros");
+else if (nivel === 0) html.classList.add("sem-3d");
 else {
   try { cena = criaCena3d(canvas3d, nivel); } catch (e) { console.error(e); html.classList.add("sem-3d"); }
 }
@@ -70,38 +81,47 @@ const { velura, prato, bolsa, banco } = mObjetos, { xicara, servico } = mXicara,
 
 /* Ato III: a palavra acende ate o mesmo ponto da tela em que a bolsa ja ficou nova */
 const palavra3 = $("#ato3 .palavra");
-let esq3 = 0;
-const mede3 = () => { esq3 = palavra3.offsetLeft; };
+let esq3 = 0, novo3 = -1;
+const mede3 = () => { esq3 = palavra3.getBoundingClientRect().left; };
 addEventListener("resize", mede3); document.fonts.ready.then(mede3); mede3();
+const acende3 = (x) => { novo3 = x; palavra3.style.setProperty("--novo", `${Math.round(x * innerWidth - esq3)}px`); };
 
-/* Ato IV: as letras de "Montar" se encaixam junto com as pecas */
+/* Ato IV: as letras de "Montar" sobem para o lugar logo no comeco, uma depois da outra, sempre retas */
 const letras4 = [...document.querySelectorAll("#ato4 .letra")];
-const SOLTAS4 = [[-12, -46, -9], [5, 40, 7], [-4, -58, 5], [9, 52, -8], [2, -40, 10], [14, 46, 8]];   // x e y em % da letra, giro em graus
 
 /* Ato V: a palavra enche junto com a xicara, na cor da bebida */
 const palavra5 = $("#ato5 .palavra"), bebida5 = $("#bebida");
+const serve5 = (cor, nivel5, nome) => {
+  palavra5.style.setProperty("--cor", cor); palavra5.style.setProperty("--cheio", nivel5);
+  if (bebida5.textContent !== nome) bebida5.textContent = nome;
+};
 
+/* poe a camera numa orbita e olha para o alvo; rola = inclinacao do quadro (radianos) */
+function orbita(camera, ang, elev, dist, alvoY, alvoX = 0, rola = 0) {
+  camera.position.set(alvoX + Math.sin(ang) * Math.cos(elev) * dist, alvoY + Math.sin(elev) * dist, Math.cos(ang) * Math.cos(elev) * dist);
+  camera.lookAt(alvoX, alvoY, 0); if (rola) camera.rotateZ(rola);
+}
+
+/* texto(p, d): o que a rolagem escreve na pagina. d = dados do quadro pronto (celular); sem d, o 3D ao vivo informa */
 const ATOS = [
-  { /* I · Girar: volta inteira e close na lamina */
-    id: "ato1", repouso: 0.06, palavra: [11, -3],
+  { /* I · Girar: comeca colada na lamina, abre para o aparelho inteiro, da a volta e mergulha de novo */
+    id: "ato1", repouso: 0.36, fotos: 90,
     carregar: async (renderer) => {
       const r = await velura(renderer, nivel <= 2);
       // o eixo do giro e o corpo do aparelho, nao o meio do conjunto (a cabeca circular fica ao lado)
       r.grupo.position.x = -r.grupo.children[0].position.x * r.grupo.scale.x;
       return r;
     },
+    texto(p) { $("#graus").textContent = Math.round(p * 360); },
     aplicar(p, camera, grupo, extra) {
-      const ang = -0.45 + p * Math.PI * 2, perto = ease(limita((p - 0.72) / 0.28)), altura = grupo.userData.altura;
-      const dist = extra.distancia * (1 - perto * 0.6) * emPe(camera, 1.3);
-      const alt = extra.elevacao + 0.35 * (1 - p) + perto * 1.5;
-      const alvo = altura * (0.5 + perto * 0.4);
-      camera.position.set(Math.sin(ang) * dist, alvo + alt * dist * 0.35, Math.cos(ang) * dist);
-      camera.lookAt(0, alvo, 0);
-      $("#graus").textContent = Math.round(p * 360);
+      const abre = ease(limita(p / 0.26)), perto = ease(limita((p - 0.76) / 0.24)), altura = grupo.userData.altura, cola = 1 - abre;
+      const dist = extra.distancia * emPe(camera, 1.22) * (1 - cola * 0.56 - perto * 0.6);
+      const elev = 0.30 * cola + 0.10 * abre + 0.16 * Math.sin(Math.PI * limita((p - 0.2) / 0.6)) + perto * 0.34;
+      orbita(camera, -0.75 + p * Math.PI * 2, elev, dist, altura * (0.5 + cola * 0.36 + perto * 0.38), 0, -0.16 * cola + 0.12 * perto);
     },
   },
-  { /* II · Provar: de cima, o prato e um mapa; a camera desce ate a altura da mesa e chega perto */
-    id: "ato2", repouso: 0.6, palavra: [5, -5],
+  { /* II · Provar: de cima, o prato e um mapa; a camera desce em espiral, passa pelo vapor e chega na altura da mesa */
+    id: "ato2", repouso: 0.6, fotos: 60,
     carregar: async (renderer, _, fraca) => {
       const r = await prato(renderer, nivel <= 2);
       r.ambiente = 1.15;                                    // mais reflexo: o cobre precisa dele para parecer metal
@@ -110,108 +130,96 @@ const ATOS = [
       return r;
     },
     aplicar(p, camera, grupo) {
-      const desce = ease(limita(p / 0.78)), perto = ease(limita((p - 0.45) / 0.55));
-      const elev = 1.5 - desce * 1.2;                       // de 86 graus (quase em pe) ate 17 graus
-      const ang = -0.5 + p * 1.15;
-      const dist = (4.9 - desce * 0.7 - perto * 1.7) * emPe(camera, 1.75 - perto * 0.5);
-      const alvo = grupo.userData.altura * (0.25 + perto * 0.15);
-      camera.position.set(Math.sin(ang) * Math.cos(elev) * dist, alvo + Math.sin(elev) * dist, Math.cos(ang) * Math.cos(elev) * dist);
-      camera.lookAt(0, alvo, 0);
+      const desce = ease(limita(p / 0.74)), perto = ease(limita((p - 0.42) / 0.58));
+      const dist = (5.0 - desce * 0.7 - perto * 2.12) * emPe(camera, 1.62 - perto * 0.42);
+      orbita(camera, -1.35 + p * 2.15, 1.5 - desce * 1.08, dist, grupo.userData.altura * (0.25 + perto * 0.3), 0, 0.10 * Math.sin(Math.PI * p));
     },
   },
-  { /* III · Restaurar: a camera anda de lado e a bolsa fica nova da esquerda para a direita */
-    id: "ato3", repouso: 0.5, palavra: null,
+  { /* III · Restaurar: a camera anda de lado, baixa ate o couro e a bolsa fica nova da esquerda para a direita */
+    id: "ato3", repouso: 0.5, fotos: 60,
     carregar: (renderer, _, fraca) => bolsa(renderer, nivel <= 2, fraca),
+    texto(p, d) { if (d) acende3(d.x); },
     aplicar(p, camera, grupo, extra) {
-      const anda = ease(limita((p - 0.12) / 0.66)), perto = Math.sin(Math.PI * limita((p - 0.04) / 0.84));
+      const anda = ease(limita((p - 0.12) / 0.66)), perto = Math.sin(Math.PI * limita((p - 0.04) / 0.84)), fim = ease(limita((p - 0.8) / 0.2));
       const frente = -0.82 + anda * 1.64;                    // a bolsa vai de cerca de -0,8 a 0,8
-      const ang = -0.5 + p * 1.0, dist = (4.3 - p * 0.5 - perto * 1.05) * emPe(camera, 1.65 - perto * 0.05);
-      const alvoX = perto * (-0.28 + anda * 0.56), alvoY = grupo.userData.altura * (0.47 - perto * 0.07) + (camera.aspect < 1 ? 0.3 : 0);   // celular: bolsa mais embaixo, longe da frase
-      camera.position.set(alvoX + Math.sin(ang) * dist, alvoY + dist * 0.17, Math.cos(ang) * dist);
-      camera.lookAt(alvoX, alvoY, 0);
+      const alvoX = perto * (-0.34 + anda * 0.68), alvoY = grupo.userData.altura * (0.47 - perto * 0.015 + (camera.aspect < 1 ? perto * 0.05 : 0));
+      orbita(camera, -0.72 + p * 1.3, 0.34 - perto * 0.26 + fim * 0.06, (4.45 - p * 0.45 - perto * 0.98) * emPe(camera, 1.5 + perto * 0.16), alvoY, alvoX, 0.07 * Math.sin(Math.PI * 2 * p));
       extra.frente(frente);
       camera.updateMatrixWorld();
-      const x = p <= 0.12 ? -1 : p >= 0.78 ? 2 : camera.position.clone().set(frente, alvoY, 0.25).project(camera).x * 0.5 + 0.5;
-      palavra3.style.setProperty("--novo", `${Math.round(x * cena.largura - esq3)}px`);
+      acende3(p <= 0.12 ? -1 : p >= 0.78 ? 2 : +(camera.position.clone().set(frente, alvoY, 0.25).project(camera).x * 0.5 + 0.5).toFixed(3));
     },
   },
-  { /* IV · Montar: 44 pecas soltas se encaixam em ordem de oficina; a camera quase nao se mexe */
-    id: "ato4", repouso: 1, palavra: null,
+  { /* IV · Montar: a camera sai de dentro da nuvem de pecas, da meia volta enquanto tudo se encaixa e termina baixa */
+    id: "ato4", repouso: 1, fotos: 72,
     carregar: async (renderer) => {
-      const r = await banco(renderer, nivel <= 2, { estrutura: "#8a573a", estofado: "#463a32" });   // estrutura em cobre: separa das letras claras
-      r.ambiente = 1.1;
+      const r = await banco(renderer, nivel <= 2, { estrutura: "#70757b", estofado: "#6a3a22" });   // aco cinza e couro: claros o bastante para nao sumir no preto
+      r.ambiente = 1.2;
       return r;
     },
-    texto(p) {                                              // as letras nao esperam o 3D carregar
-      const m = limita((p - 0.08) / 0.76), emPe_ = innerWidth < innerHeight;
-      letras4.forEach((l, i) => {
-        const k = 1 - ease(limita((m - i * 0.15) / 0.22)), s = SOLTAS4[i];
-        l.style.transform = `translate(${s[0] * k}%, ${s[1] * k * (emPe_ && s[1] < 0 ? 0.35 : 1)}%) rotate(${s[2] * k}deg)`;
-      });
+    texto(p, d) {                                           // as letras nao esperam o 3D carregar
+      letras4.forEach((l, i) => { const k = 1 - ease(limita((p + 0.05 - i * 0.025) / 0.14)); l.style.transform = k ? `translateY(${(k * 105).toFixed(1)}%)` : ""; });
+      if (d) $("#pecas").textContent = d.n;
     },
     aplicar(p, camera, grupo, extra) {
-      const m = limita((p - 0.08) / 0.76), junta = ease(m);
+      const m = limita((p - 0.08) / 0.76), junta = ease(m), sai = ease(limita(p / 0.22));
       $("#pecas").textContent = extra.monta(m);
-      const ang = -0.68 + p * 0.3, elev = 0.5 - p * 0.2, dist = (5.5 - junta * 1.6) * emPe(camera, 1.75);
-      const alvoY = grupo.userData.altura * 0.5 + (camera.aspect < 1 ? 0.3 : 0);
-      camera.position.set(Math.sin(ang) * Math.cos(elev) * dist, alvoY + Math.sin(elev) * dist, Math.cos(ang) * Math.cos(elev) * dist);
-      camera.lookAt(0, alvoY, 0);
+      const dist = (3.5 + sai * 2.2 - junta * 1.95) * emPe(camera, 1.78 + junta * 0.1);
+      orbita(camera, -1.55 + ease(p) * 1.95, 0.62 - ease(p) * 0.46, dist, grupo.userData.altura * 0.5, 0, 0.09 * (1 - sai));
     },
   },
-  { /* V · Servir: a rolagem serve quatro bebidas na mesma xicara e termina no cafe da abertura */
-    id: "ato5", repouso: 1, palavra: null,
+  { /* V · Servir: quatro bebidas na mesma xicara; no fim a camera sobe e olha para dentro do cafe, como na abertura */
+    id: "ato5", repouso: 1, fotos: 72,
     carregar: (renderer) => xicara(renderer, nivel <= 2),
-    texto(p) {
-      const s = servico(p / 0.94);
-      palavra5.style.setProperty("--cor", s.bebida.cor);
-      palavra5.style.setProperty("--cheio", s.nivel.toFixed(3));
-      if (bebida5.textContent !== s.bebida.nome) bebida5.textContent = s.bebida.nome;
+    texto(p, d) {
+      if (d) return serve5(...d.s);
+      if (!servico) return;
+      const s = servico(p / 0.94); serve5(s.bebida.cor, s.nivel.toFixed(3), s.bebida.nome);
     },
     aplicar(p, camera, grupo, extra) {
-      extra.sirva(p / 0.94); const perto = ease(limita((p - 0.8) / 0.2));
-      const ang = -0.75 + p * 1.75, elev = 0.62 + Math.sin(p * Math.PI) * 0.1 + perto * 0.12;
-      const dist = (5.9 - p * 0.3 - perto * 0.35) * emPe(camera, 1.5), alvoY = 0.62 + (camera.aspect < 1 ? 0.25 : 0) - perto * 0.3;
-      camera.position.set(Math.sin(ang) * Math.cos(elev) * dist, alvoY + Math.sin(elev) * dist, Math.cos(ang) * Math.cos(elev) * dist);
-      camera.lookAt(0, alvoY, 0);
+      extra.sirva(p / 0.94); const perto = ease(limita((p - 0.80) / 0.2));
+      orbita(camera, -0.95 + p * 2.1, 0.50 + Math.sin(p * Math.PI) * 0.14 + perto * 0.42, (5.8 - p * 0.3 - perto * 1.5) * emPe(camera, 1.36 + perto * 0.42), 0.62 - perto * 0.06, 0, -0.06 * Math.sin(Math.PI * 2 * p));
     },
   },
 ];
-
 let saltando = false;   // num salto longo, os atos do caminho nao carregam
 for (const ato of ATOS) {
   const sec = document.getElementById(ato.id), link = $(`[data-ato="${ato.id}"]`);
-  if (!reduzido && ato.palavra) gsap.fromTo(sec.querySelector(".palavra"), { xPercent: ato.palavra[0] }, { xPercent: ato.palavra[1], ease: "none", scrollTrigger: { trigger: sec, start: "top top", end: "bottom bottom", scrub: true } });
   ScrollTrigger.create({ trigger: sec, start: "top 50%", end: "bottom 50%", toggleClass: { targets: link, className: "ativo" } });
-  if (!cena) continue;
-  cena.registra(ato.id, ato);
-  if (ato.id === "ato4") $("#pecas").textContent = reduzido ? 44 : 0;
+  if (!cena && !comQuadros) continue;
+  const quadros = comQuadros ? criaQuadros(sec, ato.id, { economia }) : null;
+  if (cena) cena.registra(ato.id, ato);
+  if (ato.id === "ato4") $("#pecas").textContent = reduzido ? 73 : 0;
   const telaAto = sec.querySelector(".ato-tela");
-  const prepara = () => cena.prepara(ato.id).then(() => sec.classList.add("pronto")).catch((e) => { console.error(e); sec.classList.add("sem-3d"); if (ato.id === "ato4") $("#pecas").textContent = 44; });
-  ato.prepara = prepara;
+  const falhou = (e) => { console.error(e); sec.classList.add("sem-3d"); if (ato.id === "ato4") $("#pecas").textContent = 73; };
+  const prepara = () => (quadros ? quadros.prepara() : cena.prepara(ato.id)).then(() => { sec.classList.add("pronto"); atualiza(); }).catch(falhou);
+  ato.prepara = prepara; ato.preparado = () => (quadros ? quadros.preparado : cena.preparado(ato.id));
+  let opaco = "";
   const atualiza = () => {
-    const r = sec.getBoundingClientRect(), H = cena.altura;
+    const r = sec.getBoundingClientRect(), H = cena ? cena.altura : telaAto.clientHeight;
     const fora = r.top > 0 ? r.top : Math.min(0, r.bottom - H);       // quanto a tela do ato esta deslocada (px)
     const p = reduzido ? ato.repouso : limita(-r.top / (r.height - H));
-    if (ato.texto) ato.texto(p);
-    telaAto.style.opacity = limita(1.15 - Math.abs(fora) / (H * 0.42)).toFixed(2);   // os textos somem ao sair, antes de bater na barra do alto
-    cena.mostra(ato.id, p, fora);
+    if (ato.texto) ato.texto(p, quadros && quadros.dados(p));
+    const o = limita(1.15 - Math.abs(fora) / (H * 0.42)).toFixed(2);   // os textos somem ao sair, antes de bater na barra do alto
+    if (o !== opaco) telaAto.style.opacity = opaco = o;
+    if (quadros) quadros.mostra(p); else cena.mostra(ato.id, p, fora);
   };
-  // baixa o modelo uma tela antes
-  ScrollTrigger.create({ trigger: sec, start: "top 200%", once: true, onEnter: () => { atualiza(); if (!saltando) prepara(); } });
+  // baixa o ato uma tela antes (no celular, duas)
+  ScrollTrigger.create({ trigger: sec, start: comQuadros ? "top 300%" : "top 200%", once: true, onEnter: () => { atualiza(); if (!saltando) prepara(); } });
   ScrollTrigger.create({ trigger: sec, start: "top bottom", end: "bottom top", onUpdate: atualiza, onToggle: atualiza, onRefresh: atualiza });
+  if (quadros) ScrollTrigger.create({ trigger: sec, start: "top 190%", end: "bottom -90%", onToggle: (s) => quadros.perto(s.isActive) });
+  ato.quadros = quadros;
 }
 /* quando a rolagem descansa, adianta o preparo do proximo ato (assim ele nao pesa no meio do movimento) */
-if (cena) {
+if (cena || comQuadros) {
   let parou = 0;
   addEventListener("scroll", () => {
     clearTimeout(parou);
     parou = setTimeout(() => {
-      const prox = ATOS.find((a) => !cena.preparado(a.id));
+      const prox = ATOS.find((a) => !a.preparado());
       if (prox && html.classList.contains("abriu") && document.getElementById(prox.id).getBoundingClientRect().top < innerHeight * 5) prox.prepara();
     }, 260);
   }, { passive: true });
 }
-
 /* indice dos atos: escuro quando esta sobre a pedra */
 ScrollTrigger.create({ trigger: "#ato5", start: "top 52%", end: "bottom 50%", toggleClass: { targets: "#indice", className: "na-pedra" } });
 /* visivel do primeiro ao ultimo ato */
@@ -243,10 +251,17 @@ document.querySelectorAll('.indice a, .marca, a[href="#orcamento"]').forEach((a)
 if (/^#(ato[1-5]|orcamento)$/.test(location.hash)) { document.getElementById("pular").click(); abriu(); setTimeout(() => vaiPara(location.hash), 300); }
 
 document.fonts.ready.then(() => ScrollTrigger.refresh());   // a fonte muda a altura do manifesto
-window.__mulon = { cena, nivel, lenis };
+window.__mulon = { cena, nivel, lenis, atos: ATOS, comQuadros };
+/* ferramenta de casa (?captura): fotografa um ato num ponto da rolagem, para montar os quadros do celular */
+if (captura && cena) window.__foto = (id, p, w, h, q) => {
+  const ato = ATOS.find((a) => a.id === id), foto = cena.foto(id, p, w, h, q), d = {};
+  if (id === "ato3") d.x = novo3;
+  if (id === "ato4") d.n = +$("#pecas").textContent;
+  if (id === "ato5") { const s = servico(p / 0.94); d.s = [s.bebida.cor, s.nivel.toFixed(3), s.bebida.nome]; }
+  return { foto, d, fotos: ato.fotos };
+};
 
 /* atalho de teste: ?ir=ato1&p=0.5 pula a abertura e vai direto para aquele ponto do ato */
-const pede = new URLSearchParams(location.search);
 if (pede.get("ir")) {
   document.getElementById("pular").click();
   abriu();

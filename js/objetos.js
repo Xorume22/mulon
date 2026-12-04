@@ -1,15 +1,13 @@
 /* Mulon - os objetos do portfolio. Cada um vem do seu projeto, com os materiais de la:
-   prato (Casa Cobre: luz assada no Blender), bolsa (desgaste por parte), banco (44 pecas, vista explodida)
+   prato (Casa Cobre: luz assada no Blender), bolsa (desgaste por parte), banco (73 pecas que se montam)
    e Velura (aparelho, materiais do proprio GLB). Cada carregador devolve um grupo centrado e com tamanho
    parecido (raio ~1), o tone mapping que o objeto espera e o que da para animar nele. */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 const BASE = "assets/";
 const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-let ktx = null;
 /* a imagem e decodificada fora da linha principal (ImageBitmap): mandar para a placa deixa de travar a rolagem */
 const bitLoader = new THREE.ImageBitmapLoader().setOptions({ imageOrientation: "none", premultiplyAlpha: "none", colorSpaceConversion: "none" });
 function tex(url, srgb) {
@@ -20,6 +18,61 @@ function tex(url, srgb) {
     t.anisotropy = 4;
     return t;
   });
+}
+
+/* relevo miudo que se repete (grao, martelado, casca de laranja): desenhado no codigo, nao baixa nada.
+   celulas por azulejo e a altura de cada ponto a partir das duas sementes mais proximas (a, b) */
+const prontos = new Map();
+function relevo(nome, C, altura, vezes = 1, N = 256, semente = 11) {
+  if (prontos.has(nome)) return prontos.get(nome);
+  const c = document.createElement("canvas"); c.width = c.height = N;
+  const g = c.getContext("2d"), d = g.createImageData(N, N);
+  let s = semente; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const px = Array.from({ length: C * C }, () => [rnd(), rnd(), rnd()]);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const u = (x / N) * C, v = (y / N) * C, i = Math.floor(u), j = Math.floor(v);
+    let a = 9, b = 9, h = 0;
+    for (let m = -1; m <= 1; m++) for (let n = -1; n <= 1; n++) {
+      const q = px[((j + m + C) % C) * C + ((i + n + C) % C)], r = Math.hypot(i + n + q[0] - u, j + m + q[1] - v);
+      if (r < a) { b = a; a = r; h = q[2]; } else if (r < b) b = r;
+    }
+    const k = (y * N + x) * 4;
+    d.data[k] = d.data[k + 1] = d.data[k + 2] = 255 * Math.min(1, Math.max(0, altura(a, b, h))); d.data[k + 3] = 255;
+  }
+  g.putImageData(d, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(vezes, vezes); t.anisotropy = 8;
+  prontos.set(nome, t);
+  return t;
+}
+const couro = (nome, vezes, C = 26) => relevo(nome, C, (a, b) => (b - a) * 2.6, vezes);        // vinco escuro entre as celulas
+/* cada batida do martelo e uma bacia rasa. Vira mapa de normais: ao contrario do bump, fica igual em qualquer tamanho de tela (e nos quadros do celular) */
+function martelado() {
+  const t = relevo("martelo", 7, (a) => a * a * 0.9, 1, 512, 23), c = t.image, N = c.width, g = c.getContext("2d");
+  if (t.userData.normal) return t;
+  const h = g.getImageData(0, 0, N, N).data, d = g.createImageData(N, N), H = (x, y) => h[(((y + N) % N) * N + ((x + N) % N)) * 4] / 255;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const a = (H(x - 2, y) - H(x + 2, y)) * 11, b = (H(x, y + 2) - H(x, y - 2)) * 11, m = Math.hypot(a, b, 1), k = (y * N + x) * 4;
+    d.data[k] = (a / m * 0.5 + 0.5) * 255; d.data[k + 1] = (b / m * 0.5 + 0.5) * 255; d.data[k + 2] = (1 / m * 0.5 + 0.5) * 255; d.data[k + 3] = 255;
+  }
+  g.putImageData(d, 0, 0); t.needsUpdate = true; t.userData.normal = true;
+  return t;
+}
+const pintura = () => relevo("po", 40, (a) => 1 - a * a * 1.4, 1, 256, 5);                     // pintura a po: casca de laranja
+
+/* compensado: veios compridos e tortos, claros e escuros */
+function madeira() {
+  if (prontos.has("madeira")) return prontos.get("madeira");
+  const c = document.createElement("canvas"); c.width = 512; c.height = 256; const g = c.getContext("2d");
+  let s = 19; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  g.fillStyle = "#a07a4e"; g.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 210; i++) {
+    const y = rnd() * 256, a = 2 + rnd() * 5, f = (1 + Math.floor(rnd() * 2)) * Math.PI * 2 / 512, d = rnd() * 6.28;
+    g.globalAlpha = 0.08 + rnd() * 0.24; g.strokeStyle = rnd() > 0.42 ? "#6b4524" : "#c9a373"; g.lineWidth = 0.6 + rnd() * rnd() * 5;
+    g.beginPath(); for (let x = 0; x <= 512; x += 16) g.lineTo(x, y + a * Math.sin(x * f + d)); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.25, 0.5); t.anisotropy = 8;
+  prontos.set("madeira", t); return t;
 }
 
 /* centra o modelo e o leva para raio ~1, com a base em y = 0 */
@@ -41,17 +94,23 @@ export async function prato(renderer, celular) {
   const g = await gltf.loadAsync(BASE + `prato/heroi${q}.glb`);
   const cena = g.scene;
   const metal = (cor, r, ao, e) => new THREE.MeshStandardMaterial({ color: cor, metalness: 1, roughness: r, aoMap: ao, aoMapIntensity: 0.7, envMapIntensity: e, side: THREE.DoubleSide });
-  const assado = (luz) => new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: luz, roughness: 0.5, envMapIntensity: 0.12, toneMapped: false });
+  /* comida: a cor e a luz vem assadas do Blender; ao vivo fica so o brilho, que anda com a camera (molho e limao molhados, empanado quase seco) */
+  const assado = (luz, normal, rugoso, brilho) => celular ? new THREE.MeshBasicMaterial({ map: luz, toneMapped: false, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: luz, normalMap: normal, roughness: rugoso, envMapIntensity: brilho, toneMapped: false, side: THREE.DoubleSide });
+  const COMIDA = { comida_arroz: ["arroz", 0.3, 0.32, true], comida_camaroes: ["camaroes", 0.5, 0.3, true], comida_extras: ["extras", 0.26, 0.4, false] }, molhados = [];
   const tarefas = [];
   cena.traverse((o) => {
     if (!o.isMesh) return;
     const n = o.name;
-    if (/_cobre$/.test(n)) tarefas.push(tex(`${BASE}prato/${n}-ao.webp`, false).then((ao) => (o.material = metal(0xe0906a, 0.22, ao, 0.9))));
+    if (/_casco$/.test(n)) o.material = new THREE.MeshStandardMaterial({ color: 0xec8f62, metalness: 1, roughness: 0.2, normalMap: o.geometry.attributes.uv ? martelado() : null, normalScale: new THREE.Vector2(0.75, 0.75), side: THREE.DoubleSide });
+    else if (/_alca$/.test(n)) o.material = new THREE.MeshStandardMaterial({ color: 0xd9a561, metalness: 1, roughness: 0.3 });       // latao fundido
     else if (/_aco$/.test(n)) tarefas.push(tex(`${BASE}prato/${n}-ao.webp`, false).then((ao) => (o.material = metal(0xa9a7a4, 0.34, ao, 0.55))));
-    else tarefas.push(tex(`${BASE}prato/${n}-cor${q}.webp`, true).then((t) => (o.material = assado(t))).catch(() => {}));
+    else if (COMIDA[n]) {
+      const [arq, rugoso, brilho, relevo] = COMIDA[n];
+      tarefas.push(Promise.all([tex(`${BASE}prato/cor-${arq}${q}.webp`, true), relevo && !celular ? tex(`${BASE}prato/nor-${arq}.webp`, false) : null]).then(([c, r]) => molhados.push(o.material = assado(c, r, rugoso, brilho))));
+    }
   });
   await Promise.all(tarefas);
-  return { grupo: normaliza(cena, 1.05), tom: THREE.AgXToneMapping, exposicao: Math.pow(2, -0.5), olhar: 0.18, distancia: 3.1, elevacao: 0.62 };
+  return { grupo: normaliza(cena, 1.05), reflexoProprio: molhados, tom: THREE.AgXToneMapping, exposicao: Math.pow(2, -0.5), olhar: 0.18, distancia: 3.1, elevacao: 0.62 };
 }
 
 /* ---------- bolsa: duas cores (gasta e restaurada) e o desgaste de cada parte ---------- */
@@ -63,31 +122,10 @@ function grupoDaPeca(n) {
   if (/^(argola|pe_|mosquetao)/.test(n)) return "metais";
   return "corpo";
 }
-/* grao do couro: celulas pequenas e irregulares, num azulejo que se repete (feito no codigo, nao baixa nada) */
-function graoDeCouro() {
-  const N = 256, C = 26, c = document.createElement("canvas"); c.width = c.height = N;
-  const g = c.getContext("2d"), d = g.createImageData(N, N);
-  let s = 11; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const px = Array.from({ length: C * C }, () => [rnd(), rnd()]);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const u = (x / N) * C, v = (y / N) * C, i = Math.floor(u), j = Math.floor(v);
-    let a = 9, b = 9;
-    for (let m = -1; m <= 1; m++) for (let n = -1; n <= 1; n++) {
-      const q = px[((j + m + C) % C) * C + ((i + n + C) % C)], r = Math.hypot(i + n + q[0] - u, j + m + q[1] - v);
-      if (r < a) { b = a; a = r; } else if (r < b) b = r;
-    }
-    const k = (y * N + x) * 4, h = 255 * Math.min(1, (b - a) * 2.6);      // vinco escuro entre as celulas
-    d.data[k] = d.data[k + 1] = d.data[k + 2] = h; d.data[k + 3] = 255;
-  }
-  g.putImageData(d, 0, 0);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(21, 21); t.anisotropy = 8;
-  return t;
-}
 export async function bolsa(renderer, celular, fraca = false) {
   const r = celular ? 1024 : 2048;
   const [g, nova, gasta, asp] = await Promise.all([
-    gltf.loadAsync(BASE + "bolsa/bolsa.glb"),
+    gltf.loadAsync(BASE + `bolsa/bolsa${celular ? "-m" : ""}.glb`),
     tex(`${BASE}bolsa/cor-restaurada-${r}.webp`, true),
     tex(`${BASE}bolsa/cor-gasta-${r}.webp`, true),
     tex(`${BASE}bolsa/aspereza-${r}.webp`, false),
@@ -95,7 +133,7 @@ export async function bolsa(renderer, celular, fraca = false) {
   const desgaste = {};
   for (const k of GRUPOS_BOLSA) desgaste[k] = { value: 0 };
   const uFrente = { value: 99 };   // x da frente da restauracao: a direita dela, a bolsa ainda esta gasta
-  const grao = fraca ? null : graoDeCouro();
+  const grao = fraca ? null : couro("bolsa", 21);
   const cache = new Map();
   const material = (grupo, metal) => {
     const chave = grupo + metal;
@@ -114,10 +152,11 @@ export async function bolsa(renderer, celular, fraca = false) {
           float gasto = max(uGasto, smoothstep(-0.03, 0.03, dFrente));
           diffuseColor *= mix(texture2D(map, vMapUv), cGasta, gasto);`)
         .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += (vec3(1.0, 0.45, 0.18) * exp(-dFrente * dFrente * 9000.0) + vec3(0.35, 0.11, 0.03) * exp(-dFrente * dFrente * 350.0));")
-        .replace("#include <roughnessmap_fragment>", "vec2 mAsp = texture2D(tAsp, vMapUv).rg; float roughnessFactor = mix(mAsp.r, mAsp.g, gasto); if (uMetal < 0.5) roughnessFactor = max(roughnessFactor, 0.58);")
+        .replace("#include <roughnessmap_fragment>", "vec2 mAsp = texture2D(tAsp, vMapUv).rg; float roughnessFactor = mix(mAsp.r, mAsp.g, gasto); if (uMetal < 0.5) roughnessFactor = max(roughnessFactor, 0.5);")
+        .replace("#include <aomap_fragment>", "float aoB = mix(1.0, texture2D(tAsp, vMapUv).b, 0.85); reflectedLight.indirectDiffuse *= aoB; reflectedLight.indirectSpecular *= aoB; reflectedLight.directDiffuse *= mix(1.0, aoB, 0.35);")
         .replace("#include <metalnessmap_fragment>", "float metalnessFactor = uMetal * mix(1.0, 0.55, gasto);");
     };
-    m.customProgramCacheKey = () => "mulon-bolsa-v2-" + chave;
+    m.customProgramCacheKey = () => "mulon-bolsa-v3-" + chave;
     cache.set(chave, m);
     return m;
   };
@@ -131,62 +170,40 @@ export async function bolsa(renderer, celular, fraca = false) {
   return { grupo: normaliza(g.scene, 1.0), tom: THREE.NeutralToneMapping, exposicao: 1.0, olhar: 0.4, distancia: 3.0, elevacao: 0.35, restaura, frente: (x) => (uFrente.value = x), texturas: [gasta, asp] };
 }
 
-/* ---------- banco de academia: 44 pecas, cada grupo sai numa direcao na vista explodida ---------- */
-const EXPLODE = [
-  [/^(Estofado|Base_estofado|Vivo)/, [0.05, 0.4, 0.0], [0, 0, 0.12], 0.15],
-  [/^Longarina/, [0.0, 0.17, 0.0], [0, 0, 0], 0.1],
-  [/(Perna_frente|Pe_frente|Solda_perna_f|Parafuso_f)/, [-0.1, -0.02, 0.34], [0, 0.25, 0], 0.04],
-  [/(Perna_tras|Pe_tras|Solda_perna_t|Parafuso_t)/, [0.26, -0.02, 0.3], [0, -0.25, 0], 0.08],
-  [/(Travessa|Solda_travessa)/, [0.05, -0.03, 0.52], [0, 0, 0], 0.06],
-  [/(Coluna|Tampa_coluna|Suporte|Escora|Chapa|Pino|Solda_suporte|Braco|Solda_braco)/, [-0.34, 0.1, -0.06], [0, 0, -0.1], 0.1],
-  [/(Eixo_alto|Rolo_alto|Tampa_rolo_alto)/, [-0.44, 0.36, 0.0], [0, 0, 0.2], 0.18],
-  [/(Eixo_baixo|Rolo_baixo|Tampa_rolo_baixo)/, [-0.56, -0.02, 0.26], [0, 0, -0.2], 0.12],
-];
+/* ---------- banco de academia: 73 pecas modeladas em medida real (blender/modelos/banco.py) ---------- */
 /* montagem (Ato IV): ordem de oficina. [pecas, quando comeca (0 a 1), para onde o grupo sai] */
 const OFICINA = [
-  [/^Longarina/, 0.0, [0, 0.3, 0]],
+  [/^(Longarina|Solda_suporte_longarina)/, 0.0, [0, 0.3, 0]],
   [/(Perna_frente|Pe_frente|Solda_perna_f|Parafuso_f)/, 0.08, [-0.16, -0.22, 0.36]],
   [/(Perna_tras|Pe_tras|Solda_perna_t|Parafuso_t)/, 0.18, [0.36, -0.14, 0.2]],
   [/(Travessa|Solda_travessa)/, 0.3, [0.14, -0.2, 0.62]],
-  [/(Coluna|Tampa_coluna|Suporte|Escora|Chapa|Pino|Solda_suporte|Braco|Solda_braco)/, 0.4, [-0.4, 0.14, -0.1]],
-  [/(Eixo_baixo|Rolo_baixo|Tampa_rolo_baixo)/, 0.54, [-0.52, -0.2, 0.24]],
-  [/(Eixo_alto|Rolo_alto|Tampa_rolo_alto)/, 0.62, [-0.36, 0.46, 0]],
-  [/(Estofado|estofado)/, 0.74, [0.14, 0.56, 0]],
+  [/(Coluna|Tampa_coluna|Suporte|Escora|escora|Pino|Solda_suporte|Braco|Solda_braco)/, 0.4, [-0.4, 0.14, -0.1]],
+  [/(Eixo_baixo|Rolo_baixo|Tampa_rolo_baixo|Tampa_anel_baixo)/, 0.54, [-0.52, -0.2, 0.24]],
+  [/(Eixo_alto|Rolo_alto|Tampa_rolo_alto|Tampa_anel_alto)/, 0.62, [-0.36, 0.46, 0]],
+  [/(Estofado|estofado|Parafuso_aba)/, 0.74, [0.14, 0.56, 0]],
 ];
 /* cada peca ainda se solta do seu grupo: [pecas, deslocamento (z segue o lado _d/_e), atraso dentro do grupo] */
 const SOLTA = [
   [/sapata/, [0, -0.15, 0.06], 0.05], [/^Parafuso/, [0, 0.07, 0.17], 0.08], [/^Solda/, [0, 0.05, 0], 0.03],
-  [/^Tampa_rolo/, [0, 0, 0.36], 0.08], [/^Rolo/, [0, 0, 0.19], 0.04], [/^Tampa_coluna/, [0, 0.17, 0], 0.07],
-  [/^Pino_manopla/, [-0.28, 0, 0], 0.08], [/^Pino/, [-0.16, 0, 0], 0.06], [/^Chapa/, [0, 0, 0.17], 0.05],
+  [/^Tampa_rolo/, [0, 0, 0.36], 0.08], [/^Tampa_anel/, [0, 0, 0.07], 0.02], [/^Rolo/, [0, 0, 0.19], 0.05], [/^Tampa_coluna/, [0, 0.17, 0], 0.07],
+  [/^Pino_manopla/, [-0.28, 0, 0], 0.08], [/^Pino/, [-0.16, 0, 0], 0.06], [/_chapa_/, [0, 0, 0.12], 0.04],
   [/^Escora/, [0.12, -0.12, 0], 0.03], [/^Braco/, [-0.12, -0.06, 0], 0.03], [/^Pe_/, [0, -0.1, 0], 0.02],
   [/^Base_estofado/, [0, -0.1, 0], 0], [/^Vivo/, [0, 0.13, 0], 0.07], [/^Estofado/, [0, 0, 0], 0.03],
 ];
 export async function banco(renderer, celular, cores = {}) {
-  if (!ktx) ktx = new KTX2Loader().setTranscoderPath("js/vendor/three/basis/").detectSupport(renderer);
-  const [g, base, orm] = await Promise.all([gltf.loadAsync(BASE + "banco/banco.glb"), ktx.loadAsync(BASE + "banco/tex/base_novo.ktx2"), ktx.loadAsync(BASE + "banco/tex/orm_novo.ktx2")]);
-  /* a textura "novo" e clara (0,64 em linear): a cor da pintura vem por cima, como no site (estrutura e estofado) */
-  const novo = (hex) => new THREE.MeshStandardMaterial({ map: base, aoMap: orm, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1, color: new THREE.Color(hex).multiplyScalar(1 / 0.64) });
-  const mats = { frame: novo(cores.estrutura || "#b9bfc4"), pad: novo(cores.estofado || "#1c1d1f"), outro: novo("#a3a3a3") };
-  mats.outro.color.setRGB(1, 1, 1);
-  const cena = g.scene;
-  cena.traverse((o) => {
-    if (!o.isMesh) return;
-    const n = o.material.name;
-    o.material = n === "Quadro" ? mats.frame : n === "Estofado" || n === "Rolo" ? mats.pad : mats.outro;
-  });
-  const pecas = cena.children.map((o) => {
-    const e = EXPLODE.find((x) => x[0].test(o.name));
-    const [off, rot, atraso] = e ? [e[1], e[2], e[3]] : [[0, 0.1, 0], [0, 0, 0], 0.1];
-    return { o, casa: o.position.clone(), r0: o.rotation.clone(), off: new THREE.Vector3(...off), rot, atraso };
-  });
-  /* 0 = montado, 1 = explodido; cada grupo sai com um pequeno atraso */
-  const explode = (p) => {
-    for (const q of pecas) {
-      const k = THREE.MathUtils.smoothstep(p, q.atraso, q.atraso + 0.7);
-      q.o.position.copy(q.casa).addScaledVector(q.off, k);
-      q.o.rotation.set(q.r0.x + q.rot[0] * k, q.r0.y + q.rot[1] * k, q.r0.z + q.rot[2] * k);
-    }
+  const [g, ao] = await Promise.all([gltf.loadAsync(BASE + `banco/banco${celular ? "-m" : ""}.glb`), tex(BASE + "banco/ao.webp", false)]);
+  ao.channel = 1;                                                  // a sombra de encosto usa o segundo mapa; o grao, o primeiro (1 unidade = 10 cm)
+  const M = (o) => new THREE.MeshStandardMaterial({ aoMap: ao, aoMapIntensity: 1, ...o });
+  const V = (o) => (celular ? M({ ...o, clearcoat: undefined, clearcoatRoughness: undefined }) : new THREE.MeshPhysicalMaterial({ aoMap: ao, ...o }));
+  const pele = { color: cores.estofado || "#8a4a26", roughness: 0.5, bumpMap: couro("banco", 3, 24), bumpScale: 0.9 };
+  const mats = {
+    Quadro: V({ color: cores.estrutura || "#8d9094", metalness: 0.35, roughness: 0.46, bumpMap: pintura(), bumpScale: 0.35, clearcoat: 0.35, clearcoatRoughness: 0.3 }),
+    Estofado: M(pele), Rolo: M({ ...pele, roughness: 0.56 }), Linha: M({ color: "#e3cfae", roughness: 0.8 }),
+    Aco: M({ color: "#c9cbcc", metalness: 1, roughness: 0.28 }), Plastico: M({ color: "#26272a", roughness: 0.42 }),
+    Borracha: M({ color: "#1d1d1e", roughness: 0.82 }), Base: M({ color: "#c2a98c", map: madeira(), roughness: 0.7 }),
   };
+  const cena = g.scene;
+  cena.traverse((o) => { if (o.isMesh) o.material = mats[o.material.name.replace(/\.\d+$/, "")] || mats.Aco; });
   const DURA = 0.17;
   const oficina = cena.children.map((o, i) => {
     const g = OFICINA.find((x) => x[0].test(o.name)), s = SOLTA.find((x) => x[0].test(o.name)) || [0, [0, 0, 0], 0];
@@ -205,7 +222,7 @@ export async function banco(renderer, celular, cores = {}) {
     }
     return prontas;
   };
-  return { grupo: normaliza(cena, 1.0), tom: THREE.NeutralToneMapping, exposicao: 1.0, olhar: 0.3, distancia: 3.0, elevacao: 0.45, explode, monta, total: oficina.length };
+  return { grupo: normaliza(cena, 1.0), tom: THREE.NeutralToneMapping, exposicao: 1.0, olhar: 0.3, distancia: 3.0, elevacao: 0.45, movel: true, monta, total: oficina.length };
 }
 
 /* ---------- Velura: o aparelho com as duas cabecas (materiais do GLB) ---------- */
@@ -217,11 +234,15 @@ export async function velura(renderer, celular) {
   soltas.forEach((o) => o.parent && o.parent.remove(o));
   cena.traverse((o) => {
     if (o.isMesh && o.material) {
-      o.material = o.material.clone();
-      if (o.material.envMapIntensity !== undefined) o.material.envMapIntensity = 0.9;
+      const m = (o.material = o.material.clone()), n = m.name;
+      if (/ABS/.test(n)) { m.metalness = 0; m.roughness = /rola/.test(n) ? 0.36 : 0.4; m.clearcoat = celular ? 0 : 0.45; m.clearcoatRoughness = 0.22; }   // plastico injetado com verniz fino
+      else if (/Aço/.test(n)) { m.metalness = 1; m.roughness = 0.26; m.clearcoat = 0; }
+      else if (/Metal/.test(n)) { m.metalness = 1; m.roughness = 0.2; m.clearcoat = 0; }
+      else if (/Visor/.test(n)) { m.roughness = 0.08; m.metalness = 0.5; }
+      else if (/LED/.test(n)) { m.emissive = new THREE.Color("#fff1d8"); m.emissiveIntensity = 0.9; }
     }
   });
-  const grupo = normaliza(cena, 1.0);
+  const grupo = normaliza(cena, 0.9);
   return { grupo, tom: THREE.ACESFilmicToneMapping, exposicao: 1.05, olhar: 0.45, distancia: 4.6, elevacao: 0.22 };
 }
 
