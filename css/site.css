@@ -41,10 +41,10 @@ h1:focus, h2:focus { outline: none; }
 .botao:active { transform: translateY(1px) scale(0.98); }
 .barra.na-pedra { color: var(--tinta); }
 .barra.na-pedra .botao { background: var(--tinta); color: var(--pedra); }
-.indice { position: fixed; left: var(--m); top: 50%; z-index: 20; display: grid; font-size: 14px; opacity: 0; visibility: hidden; transition: opacity 0.4s var(--ui), visibility 0.4s; }
+.indice { position: fixed; left: var(--m); bottom: 5svh; z-index: 20; display: grid; font-size: 15px; opacity: 0; visibility: hidden; transition: opacity 0.4s var(--ui), visibility 0.4s; }
 .indice.visivel { opacity: 1; visibility: visible; }
 .indice a { padding: 3px 0; text-decoration: none; color: var(--clara-2); display: flex; gap: 10px; transition: color 0.2s var(--ui); }
-.indice a span { width: 22px; font: italic 400 14px var(--serifa); }
+.indice a span { width: 14px; font-variant-numeric: tabular-nums; }
 .indice a.ativo, .indice a:hover { color: var(--clara); }
 .indice a.ativo span { color: var(--cobre); }
 
@@ -58,8 +58,8 @@ h1:focus, h2:focus { outline: none; }
 #cafe { display: block; }
 .legenda { inset: auto 0 clamp(28px, 8svh, 80px) 0; height: auto; text-align: center; padding: 0 var(--m); opacity: 0; transform: translateY(12px);
            transition: opacity 0.6s var(--entra), transform 0.6s var(--entra); pointer-events: none; }
-.legenda p { font: italic 400 clamp(20px, 2.4vw, 34px)/1.2 var(--serifa); color: #2a1205; text-shadow: 0 0 22px rgba(236, 232, 220, 0.8); }
-.legenda span { display: block; margin-top: 10px; font: 500 14px/1 var(--sans); color: #2a1205; }
+.legenda p { font: italic 400 clamp(20px, 2.4vw, 34px)/1.2 var(--serifa); color: #fff6e8; text-shadow: 0 1px 14px rgba(42, 18, 5, 0.75); }
+.legenda span { display: block; margin-top: 10px; font: 500 15px/1 var(--sans); color: #fff6e8; text-shadow: 0 1px 12px rgba(42, 18, 5, 0.85); }
 .pronta .legenda { opacity: 1; transform: none; }
 .pular { inset: auto var(--m) var(--m) auto; width: auto; height: auto; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px;
          background: rgba(11, 11, 9, 0.72); color: var(--clara); font: 500 14px var(--sans); cursor: pointer; }
@@ -68,22 +68,27 @@ h1:focus, h2:focus { outline: none; }
 .virada { background: var(--pedra); opacity: 0; pointer-events: none; }
 
 /* manifesto */
-.manifesto { min-height: 100svh; background: var(--pedra); color: var(--tinta); padding: 6svh var(--m) 16svh; }
+.manifesto { min-height: 100svh; background: var(--pedra); color: var(--tinta); padding: 14svh var(--m); display: grid; align-content: center; }
 .manifesto h2 { font: 700 clamp(56px, 13vw, 220px)/0.86 var(--sans); letter-spacing: -0.05em; }
-.manifesto p { margin-top: 6svh; max-width: 22ch; font: italic 400 clamp(24px, 3vw, 44px)/1.2 var(--serifa); }
+.manifesto p { margin-top: 6svh; max-width: 24ch; text-wrap: balance; font: italic 400 clamp(24px, 3vw, 44px)/1.2 var(--serifa); }
 
 /* atos 3D: a secao e alta (a rolagem gira o objeto) e a tela fica presa */
 .ato { position: relative; height: 340svh; display: grid; grid-template: 100% / 100%; }
 .ato-fundo, .ato-tela { grid-area: 1 / 1; align-self: start; min-width: 0; position: sticky; top: 0; height: 100svh; overflow: hidden; }
 .ato-fundo { z-index: 0; display: grid; place-items: center; }
 .ato-tela { z-index: 2; }
-.palavra { font: 700 clamp(120px, 37vw, 900px)/0.8 var(--sans); white-space: nowrap; letter-spacing: -0.055em; color: var(--clara); will-change: transform; }
-.ato-num { display: none; position: absolute; left: var(--m); top: 14svh; font: italic 400 clamp(28px, 3vw, 44px)/1 var(--serifa); color: var(--cobre); }
+/* a palavra fica sempre no meio: --l e a largura dela em "em" (medida), --cheia quanto da tela ela ocupa */
+.palavra { --cheia: 92vw; font: 700 min(calc(var(--cheia) / var(--l, 3)), 80svh)/0.8 var(--sans); white-space: nowrap; letter-spacing: -0.055em; margin-right: 0.075em; color: var(--clara); }
+#ato1 .palavra { --l: 2.2; } #ato2 .palavra { --l: 2.79; } #ato3 .palavra { --l: 4.08; } #ato4 .palavra { --l: 3.2; } #ato5 .palavra { --l: 2.52; }
+/* celular: os quadros prontos do ato, entre a palavra e os textos */
+.ato-quadros { grid-area: 1 / 1; align-self: start; position: sticky; top: 0; height: 100svh; overflow: hidden; z-index: 1; pointer-events: none; }
+.ato-quadros canvas { position: absolute; left: 50%; top: 50%; width: 100%; transform: translate(-50%, -50%); }
+.com-quadros #cena3d { display: none; }
+.ato-num { display: none; position: absolute; left: var(--m); top: 14svh; font: 700 15px/1 var(--sans); color: var(--cobre); font-variant-numeric: tabular-nums; }
 .frase { text-wrap: balance; position: absolute; right: var(--m); top: 14svh; max-width: 15ch; text-align: right; font: italic 400 clamp(24px, 3vw, 46px)/1.15 var(--serifa); color: var(--pedra); }
 .graus { position: absolute; right: var(--m); bottom: 10svh; font: 500 clamp(18px, 1.6vw, 24px)/1 var(--sans); color: var(--clara-2); font-variant-numeric: tabular-nums; }
-.credito { position: absolute; right: var(--m); bottom: 5svh; font-size: 13px; color: var(--clara-2); }
+.credito { position: absolute; right: var(--m); bottom: 5svh; font-size: 15px; line-height: 1.35; color: var(--clara-2); }
 .reserva { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: none; z-index: -1; }
-#ato2 .palavra { font-size: clamp(104px, 29vw, 720px); }
 /* Provar: fundo quente (pintado uma vez, sem mudar a cor da pagina a cada quadro) */
 .ato-quente { background: linear-gradient(var(--noite), #1c0e06 70svh, #1c0e06 calc(100% - 70svh), var(--noite)); }
 /* Servir: sobre a pedra; a palavra enche ate --cheio com a cor da bebida */
@@ -91,16 +96,16 @@ h1:focus, h2:focus { outline: none; }
 .ato-pedra .frase { color: var(--tinta); font-variation-settings: "opsz" 20; }   /* tracos finos mais grossos sobre o fundo claro */
 .ato-pedra .graus, .ato-pedra .credito { color: #55544a; }
 .ato-pedra .ato-num { color: #8f4f22; }
-#ato5 .palavra { position: relative; left: 2vw; font-size: clamp(120px, 32vw, 800px); color: #c3c1b2; }
+#ato5 .palavra { position: relative; color: #c3c1b2; }
 #ato5 .palavra::after { content: attr(data-texto) / ""; position: absolute; inset: 0; color: var(--cor, var(--cafe)); clip-path: inset(calc(94% - 88% * var(--cheio, 0)) -20% -30% -20%); }
 .indice.na-pedra a { color: #55544a; }
 .indice.na-pedra a.ativo, .indice.na-pedra a:hover { color: var(--tinta); }
 .indice.na-pedra a.ativo span { color: #8f4f22; }
 /* Montar: cada letra se encaixa junto com as pecas */
-#ato4 .palavra { position: relative; left: 2vw; font-size: clamp(104px, 26.5vw, 700px); }
+#ato4 .palavra { overflow: hidden; padding: 0.12em 0.06em 0.06em; }   /* as letras sobem de tras da linha */
 .letra { display: inline-block; }
 /* Restaurar: apagada atras, acesa ate --novo (a posicao vem do 3D) */
-#ato3 .palavra { position: relative; font-size: clamp(76px, 19.5vw, 520px); left: 2.2vw; }
+#ato3 .palavra { position: relative; }
 html:not(.sem-3d) #ato3.pronto .palavra { color: #37342c; }
 html:not(.sem-3d) #ato3.pronto .palavra::after { content: attr(data-texto) / ""; position: absolute; inset: 0; color: var(--clara); clip-path: inset(-20% calc(100% - var(--novo, 0px)) -20% -20%); }
 .sem-3d .reserva { display: block; }
@@ -113,21 +118,44 @@ html:not(.sem-3d) #ato3.pronto .palavra::after { content: attr(data-texto) / "";
 .botao.grande { min-height: 56px; padding: 0 30px; font-size: 17px; background: var(--tinta); color: var(--pedra); }
 
 @media (max-width: 1100px) { .indice { display: none; } }
+/* em pe: numero e frase no alto, palavra e objeto juntos no meio, contador e credito embaixo */
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
-  .ato { height: 280svh; }
-  .frase { top: 12svh; left: var(--m); right: auto; text-align: left; }
-  .ato-num { display: block; top: 8svh; }
-  .ato-fundo { place-items: start center; padding-top: 25svh; }
-  .credito { top: calc(12svh + 66px); bottom: auto; left: var(--m); right: auto; }
+  .ato { height: 300svh; }
+  .palavra { --cheia: 93vw; }
+  .ato-num { display: block; top: 84px; }
+  .frase { top: 110px; left: var(--m); right: auto; max-width: 17ch; text-align: left; font-size: clamp(26px, 7.4vw, 46px); line-height: 1.12; font-variation-settings: "opsz" 18; }
+  .ato-fundo { place-items: start center; padding-top: max(212px, 27svh); }
+  .credito { bottom: max(22px, env(safe-area-inset-bottom)); left: var(--m); right: var(--m); text-wrap: balance; }
+  .ato-tela::before { content: ""; position: absolute; inset: auto 0 0 0; height: 150px; background: linear-gradient(transparent, rgba(11, 11, 9, 0.86) 62%); }   /* o objeto passa por baixo dos textos sem apaga-los */
+  .ato-pedra .ato-tela::before { display: none; }
+  #ato5 .frase { font-size: clamp(22px, 6vw, 46px); }
+  .graus { bottom: 74px; left: var(--m); right: auto; font-size: 22px; font-weight: 700; color: var(--clara); }
+  .ato-pedra .graus { color: var(--tinta); }
+  .manifesto h2 { font-size: min(22vw, 15svh); }
+  .manifesto p { font-size: clamp(26px, 7.4vw, 46px); font-variation-settings: "opsz" 18; }
+  .fecho h2 { font-size: min(16.5vw, 12svh); }
   .reserva { left: -35%; width: 170%; max-width: none; top: 6svh; }
-  .graus { bottom: 5svh; left: var(--m); right: auto; }
-  .indice { display: none; }
+}
+/* celular baixinho em pe (ex.: 360 x 640) */
+@media (max-height: 700px) and (max-aspect-ratio: 1/1) {
+  .ato-fundo { padding-top: 196px; }
+  .ato-quadros canvas { top: 49%; }
+  #ato5 .ato-quadros canvas { top: 43.5%; }
+  .graus { bottom: 50px; font-size: 20px; }
+  .credito { bottom: 14px; font-size: 14px; }
+  #ato4 .graus { bottom: 62px; }
 }
 /* celular deitado */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
-  .frase { top: 74px; font-size: 19px; }
-  .graus { bottom: 34px; font-size: 16px; }
-  .credito { bottom: 12px; }
+  .ato-num { display: none; }
+  .ato-tela::before { display: none; }
+  .frase, #ato5 .frase { top: 74px; left: auto; right: var(--m); text-align: right; font-size: 21px; }
+  .ato-fundo { place-items: center; padding: 0; }
+  .graus { bottom: 42px; left: auto; right: var(--m); font-size: 16px; }
+  .credito { bottom: 14px; left: auto; white-space: nowrap; text-align: right; font-size: 14px; }
+  #ato5 .credito, #ato5 .graus { padding: 1px 8px; right: calc(var(--m) - 8px); border-radius: 6px; background: rgba(220, 219, 207, 0.86); }   /* no fim, a xicara passa por baixo */
+  #ato5 .frase { top: 66px; font-size: 17px; line-height: 1.1; }
+  .ato-quadros canvas, #ato5 .ato-quadros canvas { top: 50%; width: max(100vw, 216.6svh); }
   .legenda { bottom: 10px; }
   .legenda span { margin-top: 4px; }
 }
