@@ -1,0 +1,13 @@
+﻿Sons gravados usados pelo js/som.js. Fonte: Mixkit (mixkit.co), Sound Effects Free License
+(uso comercial e nao comercial gratis, sem credito obrigatorio; proibido revender o som sozinho).
+Baixados em 05/12/2026 (arquivo de previa em MP3).
+
+gole.mp3            Mouth sipping a hot small drink   (id 153)
+ahh.mp3             Satisfied drink voice             (id 2832)
+xicara-mesa.mp3     Bowl placed on table              (id 1799)
+xicara-balanca.mp3  Bowl clang noise and wobble       (id 1800)
+jornal.mp3          Page turn single                  (id 1104)
+queda.mp3           Air woosh                         (id 1489)
+respingo.mp3        Water splash                      (id 1311)
+servir.mp3          Pouring water to glass            (id 1324)
+fritura.mp3         Frying fish on a hot pan          (id 123)
