@@ -42,6 +42,19 @@ h1:focus, h2:focus { outline: none; }
 @media (hover: hover) and (pointer: fine) { .som:hover { background: rgba(20, 18, 14, 0.6); } }
 .som:active { transform: scale(0.96); }
 .barra.na-pedra .som { background: rgba(34, 34, 26, 0.08); color: var(--tinta); }
+/* idiomas: tres botoes numa pilula (computador) ou a lista do proprio aparelho (celular) */
+.idioma { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(20, 18, 14, 0.42); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.idioma button { min-width: 38px; min-height: 38px; padding: 0 9px; border: 0; border-radius: 999px; background: none; color: var(--clara-2); font: 500 13px/1 var(--sans); letter-spacing: 0.02em; cursor: pointer; transition: color 0.2s var(--ui), background-color 0.2s var(--ui); }
+.idioma button[aria-pressed="true"] { background: var(--clara); color: var(--noite); }
+@media (hover: hover) and (pointer: fine) { .idioma button[aria-pressed="false"]:hover { color: var(--clara); } }
+.barra.na-pedra .idioma { background: rgba(34, 34, 26, 0.08); }
+.barra.na-pedra .idioma button { color: #55544a; }
+.barra.na-pedra .idioma button[aria-pressed="true"] { background: var(--tinta); color: var(--pedra); }
+.idioma-sel { position: relative; display: none; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 999px; background: rgba(20, 18, 14, 0.42); color: var(--clara); font: 500 14px/1 var(--sans); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.idioma-sel select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.idioma-sel:has(select:focus-visible) { outline: 3px solid var(--cobre); outline-offset: 3px; }
+.barra.na-pedra .idioma-sel { background: rgba(34, 34, 26, 0.08); color: var(--tinta); }
+.indice b { font-weight: inherit; }
 .marca { font-weight: 700; font-size: 20px; letter-spacing: -0.04em; text-decoration: none; }
 .botao { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--clara); color: var(--noite); text-decoration: none; font-size: 14px; font-weight: 500; transition: transform 0.24s var(--ui), background-color 0.24s var(--ui); }
 @media (hover: hover) and (pointer: fine) { .botao:hover { transform: translateY(-2px); } }
@@ -128,6 +141,8 @@ html:not(.sem-3d) #ato3.pronto .palavra::after { content: attr(data-texto) / "";
 /* em pe: numero e frase no alto, palavra e objeto juntos no meio, contador e credito embaixo */
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
   .som span { display: none; } .som { padding: 0 13px; }
+  .idioma { display: none; } .idioma-sel { display: inline-flex; }
+  .acoes { gap: 8px; }
   .ato { height: 300svh; }
   .palavra { --cheia: 93vw; }
   .ato-num { display: block; top: 84px; }
@@ -144,6 +159,8 @@ html:not(.sem-3d) #ato3.pronto .palavra::after { content: attr(data-texto) / "";
   .fecho h2 { font-size: min(16.5vw, 12svh); }
   .reserva { left: -35%; width: 170%; max-width: none; top: 6svh; }
 }
+/* celular estreito (320 a 359 px): "Pedir presupuesto" ainda cabe ao lado do idioma e do som */
+@media (max-width: 359px) { .barra .botao { padding: 0 12px; font-size: 13px; } .acoes { gap: 6px; } }
 /* celular baixinho em pe (ex.: 360 x 640) */
 @media (max-height: 700px) and (max-aspect-ratio: 1/1) {
   .ato-fundo { padding-top: 196px; }
