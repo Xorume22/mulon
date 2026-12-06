@@ -101,14 +101,18 @@ addEventListener("resize", mede3); document.fonts.ready.then(mede3); mede3();
 const acende3 = (x) => { novo3 = x; palavra3.style.setProperty("--novo", `${Math.round(x * innerWidth - esq3)}px`); };
 
 /* Ato IV: as letras de "Montar" sobem para o lugar logo no comeco, uma depois da outra, sempre retas */
-const letras4 = [...document.querySelectorAll("#ato4 .letra")];
+let letras4 = [...document.querySelectorAll("#ato4 .letra")];
 
 /* Ato V: a palavra enche junto com a xicara, na cor da bebida */
 const palavra5 = $("#ato5 .palavra"), bebida5 = $("#bebida");
+const idioma = window.MulonIdioma;
 const serve5 = (cor, nivel5, nome) => {
   palavra5.style.setProperty("--cor", cor); palavra5.style.setProperty("--cheio", nivel5);
+  if (idioma) nome = idioma.bebida(nome);
   if (bebida5.textContent !== nome) bebida5.textContent = nome;
 };
+/* trocou o idioma: as letras de "Montar" sao outras e a palavra do Ato III mudou de largura */
+if (idioma) idioma.quando(() => { letras4 = [...document.querySelectorAll("#ato4 .letra")]; mede3(); if (window.ScrollTrigger) ScrollTrigger.update(); });
 
 /* poe a camera numa orbita e olha para o alvo; rola = inclinacao do quadro (radianos) */
 function orbita(camera, ang, elev, dist, alvoY, alvoX = 0, rola = 0) {

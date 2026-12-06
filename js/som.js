@@ -158,7 +158,8 @@ export function criaSom({ botao }) {
 
   function mostra() {
     botao.setAttribute("aria-pressed", String(ligado));
-    botao.setAttribute("aria-label", ligado ? "Desligar o som" : "Ligar o som");
+    const t = window.MulonIdioma ? window.MulonIdioma.t : (k) => ({ somOn: "Ligar o som", somOff: "Desligar o som" })[k];
+    botao.setAttribute("aria-label", t(ligado ? "somOff" : "somOn"));
     botao.classList.toggle("ligado", ligado);
   }
   function liga() {
