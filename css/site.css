@@ -34,7 +34,14 @@ h1:focus, h2:focus { outline: none; }
 
 /* barra e indice */
 .barra { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; padding: 16px var(--m); transition: color 0.3s var(--ui), opacity 0.5s var(--ui); }
-.js:not(.abriu) .barra { opacity: 0; visibility: hidden; }
+.js:not(.abriu) .barra .marca, .js:not(.abriu) .barra .botao { opacity: 0; visibility: hidden; }
+.acoes { display: flex; align-items: center; gap: 10px; }
+.som { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(20, 18, 14, 0.42); color: var(--clara); font: 500 14px/1 var(--sans); cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: background-color 0.24s var(--ui), transform 0.24s var(--ui); }
+.som .onda { opacity: 0; transition: opacity 0.2s var(--ui); }
+.som.ligado .onda { opacity: 1; } .som.ligado .mudo { opacity: 0; }
+@media (hover: hover) and (pointer: fine) { .som:hover { background: rgba(20, 18, 14, 0.6); } }
+.som:active { transform: scale(0.96); }
+.barra.na-pedra .som { background: rgba(34, 34, 26, 0.08); color: var(--tinta); }
 .marca { font-weight: 700; font-size: 20px; letter-spacing: -0.04em; text-decoration: none; }
 .botao { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--clara); color: var(--noite); text-decoration: none; font-size: 14px; font-weight: 500; transition: transform 0.24s var(--ui), background-color 0.24s var(--ui); }
 @media (hover: hover) and (pointer: fine) { .botao:hover { transform: translateY(-2px); } }
@@ -113,13 +120,14 @@ html:not(.sem-3d) #ato3.pronto .palavra::after { content: attr(data-texto) / "";
 .sem-3d #ato1 .graus, #ato1.sem-3d .graus { display: none; }
 
 /* fecho */
-.fecho { min-height: 100svh; background: var(--pedra); color: var(--tinta); padding: 18svh var(--m) 10svh; display: grid; align-content: center; justify-items: start; gap: 6svh; }
+.fecho { min-height: 100svh; background: var(--papel); box-shadow: 0 -40px 80px -30px rgba(34, 34, 26, 0.28); color: var(--tinta); padding: 18svh var(--m) 10svh; display: grid; align-content: center; justify-items: start; gap: 6svh; }
 .fecho h2 { max-width: 14ch; font: 700 clamp(48px, 9vw, 150px)/0.9 var(--sans); letter-spacing: -0.05em; }
 .botao.grande { min-height: 56px; padding: 0 30px; font-size: 17px; background: var(--tinta); color: var(--pedra); }
 
 @media (max-width: 1100px) { .indice { display: none; } }
 /* em pe: numero e frase no alto, palavra e objeto juntos no meio, contador e credito embaixo */
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .som span { display: none; } .som { padding: 0 13px; }
   .ato { height: 300svh; }
   .palavra { --cheia: 93vw; }
   .ato-num { display: block; top: 84px; }
