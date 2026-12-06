@@ -15,6 +15,8 @@
 <meta property="og:description" content="Produtos que giram, pratos que dão vontade de pegar, objetos que se montam na rolagem.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
 <meta property="og:url" content="https://xorume22.github.io/mulon/">
 <meta property="og:image" content="https://xorume22.github.io/mulon/assets/img/previa.jpg">
 <meta property="og:image:width" content="1200">
@@ -33,25 +35,32 @@
 <canvas id="cena3d" aria-hidden="true"></canvas>
 
 <div class="cortina" id="cortina" aria-hidden="true"></div>
-<noscript><style>.reserva { display: block; } .pular { display: none; }</style></noscript>
+<noscript><style>.reserva { display: block; } .pular { display: none; } .idioma, .idioma-sel { display: none !important; }</style></noscript>
 
 <header class="barra" id="barra">
-  <a class="marca" href="#topo" aria-label="Mulon, voltar ao início">Mulon</a>
+  <a class="marca" href="#topo" aria-label="Mulon, voltar ao início" data-ta="topo">Mulon</a>
   <div class="acoes">
+    <!-- idiomas: tres botoes no computador; no celular, uma lista do proprio aparelho (cabe no lugar de um botao) -->
+    <div class="idioma" role="group" aria-label="Idioma" data-ta="lang">
+      <button type="button" data-l="pt" aria-pressed="true" lang="pt-BR" aria-label="Português">PT</button
+      ><button type="button" data-l="en" aria-pressed="false" lang="en" aria-label="English">EN</button
+      ><button type="button" data-l="es" aria-pressed="false" lang="es" aria-label="Español">ES</button>
+    </div>
+    <label class="idioma-sel"><span aria-hidden="true">PT</span><select aria-label="Idioma" data-ta="lang"></select></label>
     <button class="som" id="som" type="button" aria-pressed="false" aria-label="Ligar o som">
       <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 8h3l4-3.5v11L6 12H3z" fill="currentColor"/><path class="onda" d="M13 7.2a4 4 0 0 1 0 5.6M15.4 5a7.2 7.2 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path class="mudo" d="M13.2 7.5l4.6 5M17.8 7.5l-4.6 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-      <span>Som</span>
+      <span data-t="som">Som</span>
     </button>
-    <a class="botao" href="#orcamento">Pedir orçamento</a>
+    <a class="botao" href="#orcamento" data-t="orc">Pedir orçamento</a>
   </div>
 </header>
 
-<nav class="indice" id="indice" aria-label="Atos">
-  <a href="#ato1" data-ato="ato1"><span>1</span>Girar</a>
-  <a href="#ato2" data-ato="ato2"><span>2</span>Provar</a>
-  <a href="#ato3" data-ato="ato3"><span>3</span>Restaurar</a>
-  <a href="#ato4" data-ato="ato4"><span>4</span>Montar</a>
-  <a href="#ato5" data-ato="ato5"><span>5</span>Servir</a>
+<nav class="indice" id="indice" aria-label="Atos" data-ta="atos">
+  <a href="#ato1" data-ato="ato1"><span>1</span><b data-t="w1">Girar</b></a>
+  <a href="#ato2" data-ato="ato2"><span>2</span><b data-t="w2">Provar</b></a>
+  <a href="#ato3" data-ato="ato3"><span>3</span><b data-t="w3">Restaurar</b></a>
+  <a href="#ato4" data-ato="ato4"><span>4</span><b data-t="w4">Montar</b></a>
+  <a href="#ato5" data-ato="ato5"><span>5</span><b data-t="w5">Servir</b></a>
 </nav>
 
 <main id="topo">
@@ -61,85 +70,87 @@
       <div class="fundo" aria-hidden="true"></div>
       <canvas id="cafe" aria-hidden="true"></canvas>
       <!-- o endereco do video (deitado ou em pe) e posto pelo js/abertura.js -->
-      <video id="video" muted playsinline preload="auto" role="img"
+      <video id="video" muted playsinline preload="auto" role="img" data-ta="video"
              aria-label="Animação: alguém lê o jornal e toma café, deixa a caneca na beira da mesa, esbarra nela sem olhar e o café cai em cima da tela"></video>
-      <h1 id="titulo" class="so-leitor">Mulon: sites em três dimensões</h1>
-      <div class="legenda"><p>Sites em três dimensões.</p><span>Role a página</span></div>
-      <button class="pular" id="pular" type="button">Pular abertura</button>
+      <h1 id="titulo" class="so-leitor" data-t="h1">Mulon: sites em três dimensões</h1>
+      <div class="legenda"><p data-t="leg">Sites em três dimensões.</p><span data-t="rola">Role a página</span></div>
+      <button class="pular" id="pular" type="button" data-t="pular">Pular abertura</button>
       <div class="virada" id="virada" aria-hidden="true"></div>
     </div>
   </section>
 
   <section class="manifesto" aria-labelledby="manifesto-t">
-    <h2 id="manifesto-t">Plano é passado.</h2>
-    <p>O mundo tem profundidade. Seu site também deveria.</p>
+    <h2 id="manifesto-t" data-t="man">Plano é passado.</h2>
+    <p data-t="manp">O mundo tem profundidade. Seu site também deveria.</p>
   </section>
 
   <!-- I · Girar: a Velura da volta inteira com a rolagem -->
   <section class="ato" id="ato1" data-objeto="velura" aria-labelledby="ato1-t">
-    <div class="ato-fundo"><h2 id="ato1-t" class="palavra">Girar</h2></div>
+    <div class="ato-fundo"><h2 id="ato1-t" class="palavra" data-t="w1">Girar</h2></div>
     <div class="ato-tela">
-      <img class="reserva" src="assets/img/velura-parada.webp" alt="Velura, aparelho rosé de duas cabeças, sobre fundo escuro" loading="lazy">
+      <img class="reserva" src="assets/img/velura-parada.webp" alt="Velura, aparelho rosé de duas cabeças, sobre fundo escuro" data-talt="alt1" loading="lazy">
       <p class="ato-num" aria-hidden="true">1/5</p>
-      <p class="frase">Seu produto, de todos os ângulos.</p>
+      <p class="frase" data-t="f1">Seu produto, de todos os ângulos.</p>
       <p class="graus" aria-hidden="true"><span id="graus">0</span>°</p>
-      <p class="credito">Velura, marca própria da Mulon</p>
+      <p class="credito" data-t="c1">Velura, marca própria da Mulon</p>
     </div>
   </section>
 
   <!-- II · Provar: a camera desce de cima do prato ate a altura da mesa -->
   <section class="ato ato-quente" id="ato2" data-objeto="prato" aria-labelledby="ato2-t">
-    <div class="ato-fundo"><h2 id="ato2-t" class="palavra">Provar</h2></div>
+    <div class="ato-fundo"><h2 id="ato2-t" class="palavra" data-t="w2">Provar</h2></div>
     <div class="ato-tela">
-      <img class="reserva" src="assets/img/prato-parada.webp" alt="Camarões empanados sobre arroz cremoso, com limão e salsinha, numa panela de cobre" loading="lazy">
+      <img class="reserva" src="assets/img/prato-parada.webp" alt="Camarões empanados sobre arroz cremoso, com limão e salsinha, numa panela de cobre" data-talt="alt2" loading="lazy">
       <p class="ato-num" aria-hidden="true">2/5</p>
-      <p class="frase">Dá vontade de pegar com a mão.</p>
-      <p class="credito">Casa Cobre, restaurante fictício criado pela Mulon</p>
+      <p class="frase" data-t="f2">Dá vontade de pegar com a mão.</p>
+      <p class="credito" data-t="c2">Casa Cobre, restaurante fictício criado pela Mulon</p>
     </div>
   </section>
 
   <!-- III · Restaurar: a bolsa gasta fica nova da esquerda para a direita (conceito, sem marca de ninguem) -->
   <section class="ato" id="ato3" data-objeto="bolsa" aria-labelledby="ato3-t">
-    <div class="ato-fundo"><h2 id="ato3-t" class="palavra" data-texto="Restaurar">Restaurar</h2></div>
+    <div class="ato-fundo"><h2 id="ato3-t" class="palavra" data-texto="Restaurar" data-t="w3">Restaurar</h2></div>
     <div class="ato-tela">
-      <img class="reserva" src="assets/img/bolsa-parada.webp" alt="Bolsa de couro caramelo com vivo branco e ferragens douradas" loading="lazy">
+      <img class="reserva" src="assets/img/bolsa-parada.webp" alt="Bolsa de couro caramelo com vivo branco e ferragens douradas" data-talt="alt3" loading="lazy">
       <p class="ato-num" aria-hidden="true">3/5</p>
-      <p class="frase">Do gasto ao novo, no rolar da página.</p>
-      <p class="credito">Conceito: projeto demonstrativo para um ateliê de bolsas</p>
+      <p class="frase" data-t="f3">Do gasto ao novo, no rolar da página.</p>
+      <p class="credito" data-t="c3">Conceito: projeto demonstrativo para um ateliê de bolsas</p>
     </div>
   </section>
 
   <!-- IV · Montar: as 73 pecas do banco se encaixam com a rolagem (conceito, sem marca de ninguem) -->
   <section class="ato" id="ato4" data-objeto="banco" aria-labelledby="ato4-t">
-    <div class="ato-fundo"><h2 id="ato4-t" class="palavra"><span class="so-leitor">Montar</span><span aria-hidden="true"><span class="letra">M</span><span class="letra">o</span><span class="letra">n</span><span class="letra">t</span><span class="letra">a</span><span class="letra">r</span></span></h2></div>
+    <div class="ato-fundo"><h2 id="ato4-t" class="palavra"><span class="so-leitor" data-t="w4">Montar</span><span class="letras" aria-hidden="true"><span class="letra">M</span><span class="letra">o</span><span class="letra">n</span><span class="letra">t</span><span class="letra">a</span><span class="letra">r</span></span></h2></div>
     <div class="ato-tela">
-      <img class="reserva" src="assets/img/banco-parada.webp" alt="Banco de academia montado, com rolos de apoio para as pernas" loading="lazy">
+      <img class="reserva" src="assets/img/banco-parada.webp" alt="Banco de academia montado, com rolos de apoio para as pernas" data-talt="alt4" loading="lazy">
       <p class="ato-num" aria-hidden="true">4/5</p>
-      <p class="frase">Cada peça<br>no seu lugar.</p>
-      <p class="graus" aria-hidden="true"><span id="pecas">73</span> de 73 peças</p>
-      <p class="credito">Conceito: projeto demonstrativo para uma academia</p>
+      <p class="frase" data-th="f4">Cada peça<br>no seu lugar.</p>
+      <p class="graus" aria-hidden="true"><span id="pecas">73</span><span data-t="p4"> de 73 peças</span></p>
+      <p class="credito" data-t="c4">Conceito: projeto demonstrativo para uma academia</p>
     </div>
   </section>
 
   <!-- V · Servir: a rolagem serve quatro bebidas na mesma xicara (conceito, desenho proprio) -->
   <section class="ato ato-pedra" id="ato5" data-objeto="xicara" aria-labelledby="ato5-t">
-    <div class="ato-fundo"><h2 id="ato5-t" class="palavra" data-texto="Servir">Servir</h2></div>
+    <div class="ato-fundo"><h2 id="ato5-t" class="palavra" data-texto="Servir" data-t="w5">Servir</h2></div>
     <div class="ato-tela">
-      <img class="reserva" src="assets/img/xicara-parada.webp" alt="Xícara preta com borda de cobre, cheia de café, num pires" loading="lazy">
+      <img class="reserva" src="assets/img/xicara-parada.webp" alt="Xícara preta com borda de cobre, cheia de café, num pires" data-talt="alt5" loading="lazy">
       <p class="ato-num" aria-hidden="true">5/5</p>
-      <p class="frase">A bebida muda.<br>A xícara fica.</p>
+      <p class="frase" data-th="f5">A bebida muda.<br>A xícara fica.</p>
       <p class="graus" aria-hidden="true"><span id="bebida">Café</span></p>
-      <p class="credito">Conceito: projeto demonstrativo para um café</p>
+      <p class="credito" data-t="c5">Conceito: projeto demonstrativo para um café</p>
     </div>
   </section>
 
   <!-- fecho -->
   <section class="fecho" id="orcamento" aria-labelledby="fecho-t">
-    <h2 id="fecho-t">Vamos tirar o seu site do plano?</h2>
-    <a class="botao grande" href="mailto:kalebelopi@gmail.com?subject=Or%C3%A7amento%20Mulon">Pedir orçamento</a>
+    <h2 id="fecho-t" data-t="fim">Vamos tirar o seu site do plano?</h2>
+    <a class="botao grande" href="mailto:kalebelopi@gmail.com?subject=Or%C3%A7amento%20Mulon" data-t="orc">Pedir orçamento</a>
   </section>
 </main>
 
+<!-- textos em portugues, ingles e espanhol (roda antes do site.js) -->
+<script src="js/idioma.js"></script>
 <script type="module" src="js/site.js"></script>
 </body>
 </html>
