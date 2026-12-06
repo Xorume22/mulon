@@ -58,7 +58,7 @@ export function criaCena3d(canvas, nivel) {
 
   const cena = new THREE.Scene();
   const pm = new THREE.PMREMGenerator(renderer);
-  cena.environment = pm.fromScene(estudio(), 0.012, 0.1, 100, { size: 512 }).texture;
+  cena.environment = pm.fromScene(estudio(), 0.012, 0.1, 100, { size: nivel <= 1 ? 128 : nivel === 2 ? 256 : 512 })   /* sem placa de video, 512 levava 4,6 s */.texture;
   cena.environmentIntensity = 0.55;
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
   const chave = new THREE.DirectionalLight(0xfff1e2, 1.6); chave.position.set(-3, 4, 3); cena.add(chave);

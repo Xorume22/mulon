@@ -31,9 +31,24 @@ function abriu() {
   html.classList.add("abriu");
   if (lenis) lenis.start();
 }
-let liberou; const podeMontar = new Promise((ok) => (liberou = ok));
-iniciaAbertura({ aoTerminar: () => { abriu(); setTimeout(liberou, 900); }, aoTocar: () => setTimeout(liberou, 900) });
+/* os arquivos do 3D comecam a baixar ja (o video toca enquanto isso). Montar a cena trava a tela por um instante,
+   entao ela so e montada quando o cafe cobre a tela inteira: ninguem ve o tranco */
+const modulos = comQuadros ? Promise.resolve([{}, {}, {}, {}]) : Promise.all(["./cena3d.js", "./objetos.js", "./xicara.js", "./prato-extras.js"].map((u) => import(u))).catch((e) => { console.error(e); return [{}, {}, {}, {}]; });
+let cobriu; const coberto = new Promise((ok) => (cobriu = ok));
+iniciaAbertura({ aoTerminar: abriu, aoCobrir: () => cobriu() });
 setTimeout(abriu, 20000);   // ultima garantia: a pagina nunca fica presa
+
+/* som: desligado ate a pessoa pedir. O codigo do som so baixa no primeiro clique (e lembra a escolha para a proxima visita) */
+const botaoSom = $("#som");
+let somPronto = null;
+const som = () => somPronto || (somPronto = import("./som.js").then((m) => m.criaSom({ botao: botaoSom })));
+botaoSom.addEventListener("click", () => som().then((s) => s.alterna()).catch(console.error));
+try {
+  if (localStorage.getItem("mulon-som") === "1") {
+    const volta = (e) => { if (!e.target.closest || !e.target.closest("#som")) som().then((s) => s.liga()); removeEventListener("pointerdown", volta, true); removeEventListener("keydown", volta, true); };
+    addEventListener("pointerdown", volta, true); addEventListener("keydown", volta, true);
+  }
+} catch (e) { /* sem localStorage */ }
 
 /* o manifesto some antes de chegar no topo, para nao se misturar com a marca e o botao */
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) for (const el of document.querySelectorAll(".manifesto h2, .manifesto p"))
@@ -54,14 +69,13 @@ for (const [sel, ate] of [["#abertura", ".manifesto"], ["#ato5", ".fecho"]]) {
   ScrollTrigger.create({ trigger: sel, start: sel === "#abertura" ? "top bottom" : "top 40px", endTrigger: ate, end: "bottom 40px", toggleClass: { targets: "#barra", className: "na-pedra" } });
 }
 
-/* a cena 3D e pesada de montar: espera o video estar tocando (ou a abertura acabar) para nao travar o comeco */
-if (!comQuadros && !pede.get("ir") && location.hash.length < 2) await Promise.race([podeMontar, new Promise((ok) => setTimeout(ok, 6000))]);
+if (!comQuadros && !pede.get("ir") && location.hash.length < 2) await Promise.race([coberto, new Promise((ok) => setTimeout(ok, 20000))]);
 
 /* ---------- camada 3D ---------- */
 const canvas3d = $("#cena3d");
 let cena = null;
 /* se algum arquivo do 3D nao chegar, o site segue com as imagens paradas */
-const [m3d, mObjetos, mXicara, mPrato] = comQuadros ? [{}, {}, {}, {}] : await Promise.all(["./cena3d.js", "./objetos.js", "./xicara.js", "./prato-extras.js"].map((u) => import(u))).catch((e) => { console.error(e); return [{}, {}, {}, {}]; });
+const [m3d, mObjetos, mXicara, mPrato] = await modulos;
 const { nivelDoAparelho, criaCena3d } = m3d;
 const nivel = nivelDoAparelho ? nivelDoAparelho() : 0;
 html.dataset.nivel = nivel;
@@ -177,7 +191,7 @@ const ATOS = [
     },
     aplicar(p, camera, grupo, extra) {
       extra.sirva(p / 0.94); const perto = ease(limita((p - 0.80) / 0.2));
-      orbita(camera, -0.95 + p * 2.1, 0.50 + Math.sin(p * Math.PI) * 0.14 + perto * 0.42, (5.8 - p * 0.3 - perto * 1.5) * emPe(camera, 1.36 + perto * 0.42), 0.62 - perto * 0.06, 0, -0.06 * Math.sin(Math.PI * 2 * p));
+      orbita(camera, -0.95 + p * 2.1, 0.50 + Math.sin(p * Math.PI) * 0.14 + perto * 0.42, (5.8 - p * 0.3 - perto * (nivel <= 1 ? 0.9 : 1.5)) * emPe(camera, 1.36 + perto * 0.42), 0.62 - perto * 0.06, 0, -0.06 * Math.sin(Math.PI * 2 * p));
     },
   },
 ];
@@ -209,19 +223,27 @@ for (const ato of ATOS) {
   if (quadros) ScrollTrigger.create({ trigger: sec, start: "top 190%", end: "bottom -90%", onToggle: (s) => quadros.perto(s.isActive) });
   ato.quadros = quadros;
 }
-/* quando a rolagem descansa, adianta o preparo do proximo ato (assim ele nao pesa no meio do movimento) */
+/* preparar um ato da um tranco: entao os atos sao preparados um por vez, sempre com a rolagem parada,
+   comecando logo depois da abertura. Quando a pessoa chega, o ato ja esta pronto */
 if (cena || comQuadros) {
-  let parou = 0;
-  addEventListener("scroll", () => {
-    clearTimeout(parou);
-    parou = setTimeout(() => {
-      const prox = ATOS.find((a) => !a.preparado());
-      if (prox && html.classList.contains("abriu") && document.getElementById(prox.id).getBoundingClientRect().top < innerHeight * 5) prox.prepara();
-    }, 260);
-  }, { passive: true });
+  let ultima = 0, ocupado = false;
+  addEventListener("scroll", () => { ultima = performance.now(); }, { passive: true });
+  const ocioso = window.requestIdleCallback || ((f) => setTimeout(f, 50));
+  const proximo = () => {
+    const prox = ATOS.find((a) => a.prepara && !a.preparado());
+    if (!prox) return;
+    if (comQuadros && document.getElementById(prox.id).getBoundingClientRect().top > innerHeight * 5) { setTimeout(proximo, 1000); return; }   // celular: nao gastar dados com o que esta longe
+    if (ocupado || saltando || !html.classList.contains("abriu") || performance.now() - ultima < 450) { setTimeout(proximo, 300); return; }
+    ocioso(() => {
+      if (performance.now() - ultima < 450) { setTimeout(proximo, 300); return; }
+      ocupado = true;
+      Promise.resolve(prox.prepara()).finally(() => { ocupado = false; setTimeout(proximo, 700); });
+    }, { timeout: 2000 });
+  };
+  setTimeout(proximo, comQuadros ? 1500 : 2500);
 }
-/* indice dos atos: escuro quando esta sobre a pedra */
-ScrollTrigger.create({ trigger: "#ato5", start: "top 52%", end: "bottom 50%", toggleClass: { targets: "#indice", className: "na-pedra" } });
+/* indice dos atos: escuro quando esta sobre a pedra (vira antes da pedra chegar no meio da tela) */
+ScrollTrigger.create({ trigger: "#ato5", start: "top 80%", end: "bottom 50%", toggleClass: { targets: "#indice", className: "na-pedra" } });
 /* visivel do primeiro ao ultimo ato */
 ScrollTrigger.create({ trigger: "#ato1", start: "top 40%", endTrigger: "#" + ATOS[ATOS.length - 1].id, end: "bottom 62%", toggleClass: { targets: "#indice", className: "visivel" } });
 
